@@ -4,12 +4,17 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "vite:dev": "vite",
+    "vite:build": "vite build",
+    "vite:preview": "vite preview"
   },
   "dependencies": {
+    "lucide-react": "^1.87.0",
+    "next": "^16.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -17,6 +22,8 @@
     "@babel/core": "^7.29.13",
     "@eslint/js": "^10.0.1",
     "@rolldown/plugin-babel": "^0.3.1",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.11",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/devtools": "^0.8.3",
@@ -28,6 +35,9 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.14.0",
+    "postcss": "^8.5.34",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
     "vite": "^8.4.0"
   }
 }

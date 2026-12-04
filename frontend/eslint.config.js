@@ -5,7 +5,8 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  // Hasil build dan dependency bukan kode sumber yang perlu diperiksa ESLint.
+  globalIgnores(['.next/**', 'out/**', 'node_modules/**', 'dist/**', 'dist-ssr/**']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [
