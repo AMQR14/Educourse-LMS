@@ -7,8 +7,13 @@ use Illuminate\Database\Eloquent\Model;
 class OpsiSoal extends Model
 {
     protected $guarded = [
-        'id'
+        'id',
     ];
+
+    protected function casts(): array
+    {
+        return ['is_correct' => 'boolean'];
+    }
 
     public function soal()
     {
