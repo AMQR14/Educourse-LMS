@@ -10,7 +10,6 @@ use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
-    // Daftar user. Filter opsional: ?role=guru&search=budi&per_page=15
     public function index(Request $request): JsonResponse
     {
         $request->validate([
@@ -48,7 +47,6 @@ class UserController extends Controller
         ]);
     }
 
-    // Membuat akun baru
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -60,7 +58,7 @@ class UserController extends Controller
             'nik'      => ['nullable', 'string', 'max:255', 'unique:users,nik'],
         ]);
 
-        $user = User::create($data); // password di-hash otomatis oleh cast di model User
+        $user = User::create($data);
 
         return response()->json([
             'message' => 'User berhasil dibuat.',
@@ -68,13 +66,11 @@ class UserController extends Controller
         ], 201);
     }
 
-    // Detail satu user
     public function show(User $user): JsonResponse
     {
         return response()->json(['data' => $user]);
     }
 
-    // Ubah data user. Semua field opsional, password hanya diganti kalau diisi.
     public function update(Request $request, User $user): JsonResponse
     {
         $data = $request->validate([
@@ -102,7 +98,6 @@ class UserController extends Controller
         ]);
     }
 
-    // Hapus user (permanen)
     public function destroy(Request $request, User $user): JsonResponse
     {
         if ($user->id === $request->user()->id) {

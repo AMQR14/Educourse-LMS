@@ -7,38 +7,56 @@ use App\Models\KelasUser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class KelasController extends Controller
 {
-    // Menampilkan daftar kelas berdasarkan role user yang login
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
 
         if ($user->role === 'guru') {
-            // Guru melihat kelas yang dia ampu
             $kelas = Kelas::where('guru_id', $user->id)->get();
         } elseif ($user->role === 'siswa') {
-            // Siswa melihat kelas yang dia ikuti melalui tabel kelas_user
             $kelasIds = KelasUser::where('user_id', $user->id)->pluck('kelas_id');
             $kelas = Kelas::whereIn('id', $kelasIds)->get();
         } else {
-            // Admin melihat semua kelas
             $kelas = Kelas::all();
         }
 
         return response()->json([
             'message' => 'Berhasil mengambil data kelas.',
-            'data'    => $kelas,
+            'data' => $kelas,
         ]);
     }
 
-    // Membuat kelas baru (guru/admin)
+    public function show(Request $request, $kelasId): JsonResponse
+    {
+        $kelas = Kelas::with('guru:id,nama')->findOrFail($kelasId);
+        $user = $request->user();
+        $boleh = $user->role === 'admin'
+            || ($user->role === 'guru' && (int) $kelas->guru_id === (int) $user->id)
+            || ($user->role === 'siswa' && KelasUser::where('kelas_id', $kelas->id)
+                ->where('user_id', $user->id)->exists());
+
+        if (! $boleh) {
+            return response()->json(['message' => 'Anda tidak punya akses ke kelas ini.'], 403);
+        }
+
+        return response()->json(['data' => $kelas]);
+    }
+
     public function store(Request $request): JsonResponse
     {
-        $request->validate([
-            'nama_kelas' => ['required', 'string', 'max:255'],
-            'deskripsi'  => ['nullable', 'string', 'max:255'],
+        $data = $request->validate([
+            'guru_id' => [
+                'required',
+                'integer',
+                Rule::exists('users', 'id')->where(fn ($query) => $query->where('role', 'guru')),
+                Rule::unique('kelas', 'guru_id'),
+            ],
+            'nama' => ['required', 'string', 'max:255'],
+            'deskripsi' => ['nullable', 'string', 'max:255'],
         ]);
 
         do {
@@ -46,19 +64,118 @@ class KelasController extends Controller
         } while (Kelas::withTrashed()->where('kode', $kode)->exists());
 
         $kelas = Kelas::create([
-            'guru_id'   => $request->user()->id,
-            'nama'      => $request->nama_kelas,
-            'deskripsi' => $request->deskripsi,
-            'kode'      => $kode,
+            'guru_id' => $data['guru_id'],
+            'nama' => $data['nama'],
+            'deskripsi' => $data['deskripsi'] ?? null,
+            'kode' => $kode,
         ]);
 
         return response()->json([
             'message' => 'Kelas berhasil dibuat.',
-            'data'    => $kelas,
+            'data' => $kelas,
         ], 201);
     }
 
-    // Siswa bergabung ke kelas menggunakan kode kelas
+    public function update(Request $request, $kelasId): JsonResponse
+    {
+        $kelas = Kelas::findOrFail($kelasId);
+        $user = $request->user();
+
+        if ($request->exists('guru_id')) {
+            return response()->json(['message' => 'Gunakan endpoint penetapan guru untuk mengubah guru kelas.'], 422);
+        }
+
+        if ($user->role === 'guru' && (int) $kelas->guru_id !== (int) $user->id) {
+            return response()->json(['message' => 'Anda bukan guru pengampu kelas ini.'], 403);
+        }
+
+        $data = $request->validate([
+            'nama' => ['sometimes', 'required', 'string', 'max:255'],
+            'deskripsi' => ['sometimes', 'nullable', 'string', 'max:255'],
+        ]);
+
+        $kelas->update($data);
+
+        return response()->json(['message' => 'Kelas berhasil diperbarui.', 'data' => $kelas->fresh()]);
+    }
+
+    public function assignTeacher(Request $request, $kelasId): JsonResponse
+    {
+        $kelas = Kelas::findOrFail($kelasId);
+        $data = $request->validate([
+            'guru_id' => [
+                'required',
+                'integer',
+                Rule::exists('users', 'id')->where(fn ($query) => $query->where('role', 'guru')),
+                Rule::unique('kelas', 'guru_id')->ignore($kelas->id),
+            ],
+        ]);
+
+        $kelas->update(['guru_id' => $data['guru_id']]);
+
+        return response()->json([
+            'message' => 'Guru berhasil ditetapkan ke kelas.',
+            'data' => $kelas->fresh('guru:id,nama'),
+        ]);
+    }
+
+    public function destroy(Request $request, $kelasId): JsonResponse
+    {
+        $kelas = Kelas::findOrFail($kelasId);
+
+        $kelas->guru_id = null;
+        $kelas->save();
+        $kelas->delete();
+
+        return response()->json(['message' => 'Kelas berhasil diarsipkan.']);
+    }
+
+    public function members(Request $request, $kelasId): JsonResponse
+    {
+        $kelas = Kelas::findOrFail($kelasId);
+        if (! $this->isAdmin($request) && (int) $kelas->guru_id !== (int) $request->user()->id) {
+            return response()->json(['message' => 'Anda bukan guru pengampu kelas ini.'], 403);
+        }
+
+        return response()->json([
+            'data' => $kelas->anggota()->where('kelas_user.role', 'siswa')
+                ->orderBy('users.nama')
+                ->get(['users.id', 'users.nama', 'users.email', 'users.nis']),
+        ]);
+    }
+
+    public function removeMember(Request $request, $kelasId, $userId): JsonResponse
+    {
+        $kelas = Kelas::findOrFail($kelasId);
+        if (! $this->isAdmin($request) && (int) $kelas->guru_id !== (int) $request->user()->id) {
+            return response()->json(['message' => 'Anda bukan guru pengampu kelas ini.'], 403);
+        }
+
+        $removed = KelasUser::where('kelas_id', $kelas->id)
+            ->where('user_id', $userId)
+            ->where('role', 'siswa')
+            ->delete();
+        if (! $removed) {
+            return response()->json(['message' => 'Siswa tidak ditemukan di kelas ini.'], 404);
+        }
+
+        return response()->json(['message' => 'Siswa berhasil dikeluarkan dari kelas.']);
+    }
+
+    public function leave(Request $request, $kelasId): JsonResponse
+    {
+        $kelas = Kelas::findOrFail($kelasId);
+        $removed = KelasUser::where('kelas_id', $kelas->id)
+            ->where('user_id', $request->user()->id)
+            ->where('role', 'siswa')
+            ->delete();
+        if (! $removed) {
+            return response()->json(['message' => 'Kamu tidak tergabung di kelas ini.'], 404);
+        }
+
+        return response()->json(['message' => 'Berhasil keluar dari kelas.']);
+    }
+
     public function join(Request $request): JsonResponse
     {
         $request->validate([
@@ -85,13 +202,18 @@ class KelasController extends Controller
 
         KelasUser::create([
             'kelas_id' => $kelas->id,
-            'user_id'  => $user->id,
-            'role'     => 'siswa',
+            'user_id' => $user->id,
+            'role' => 'siswa',
         ]);
 
         return response()->json([
             'message' => 'Berhasil bergabung ke kelas.',
-            'data'    => $kelas,
+            'data' => $kelas,
         ]);
+    }
+
+    private function isAdmin(Request $request): bool
+    {
+        return $request->user()->role === 'admin';
     }
 }
