@@ -10,30 +10,6 @@ use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    public function register(Request $request): JsonResponse
-    {
-        $data = $request->validate([
-            'nama'     => ['required', 'string', 'max:255'],
-            'email'    => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
-            'nis'      => ['nullable', 'string', 'max:255', 'unique:users,nis'],
-        ]);
-
-        $user = User::create([
-            'nama'     => $data['nama'],
-            'email'    => $data['email'],
-            'password' => $data['password'],
-            'nis'      => $data['nis'] ?? null,
-            'role'     => 'siswa',
-        ]);
-
-        return response()->json([
-            'message' => 'Registrasi berhasil.',
-            'user'    => $user,
-            'token'   => $user->createToken('auth_token')->plainTextToken,
-        ], 201);
-    }
-
     public function login(Request $request): JsonResponse
     {
         $credentials = $request->validate([
