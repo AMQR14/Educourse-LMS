@@ -672,7 +672,7 @@ Aplikasi dapat dibangun dan halaman awal dapat dibuka secara lokal.
 Meringkas hasil fase, kendala, solusi, dan pekerjaan berikutnya.
 
 ### Penjelasan materi
-**Status: FASE 1–9 telah diperiksa.** Dashboard role serta halaman Kelas, Materi, Tugas, dan Ujian Guru/Siswa tersedia dengan empty state. Admin tidak memiliki menu atau route Materi/Tugas/Ujian. Audit sebelumnya menemukan dan memperbaiki halaman Ujian yang belum ada. FASE 9 menyiapkan kerangka pengelolaan kelas tanpa integrasi API. Integrasi API kelas dan autentikasi belum dikerjakan; backend/database tidak diubah.
+**Status: FASE 1–10 telah dikerjakan dan FASE 10 direvisi.** Dashboard role serta halaman Kelas, Materi, Tugas, dan Ujian Guru/Siswa tersedia dengan empty state. Halaman publik terbaru menyediakan Welcome dan Login saja; akun Siswa dibuat Admin. Autentikasi belum terhubung API; backend/database tidak diubah.
 
 ### Command
 Semua command yang benar-benar dijalankan dicatat pada `COMMAND-LOG.md`.
@@ -684,4 +684,47 @@ Fondasi awal terdapat pada `src/app/` dan konfigurasi project di root `frontend/
 Lihat `STRUKTUR-PROJECT.md`.
 
 ### Hasil yang diharapkan
-Dashboard serta halaman Kelas, Materi, Tugas, dan Ujian frontend tersedia sesuai role. Kerangka pengelolaan kelas FASE 9 tersedia; penyimpanan kelas dan keanggotaan menunggu API. Integrasi API dan autentikasi belum dikerjakan.
+Dashboard serta halaman Kelas, Materi, Tugas, dan Ujian frontend tersedia sesuai role. Halaman publik Welcome dan Login tersedia; pembuatan akun Siswa oleh Admin dan autentikasi menunggu integrasi sistem/API.
+
+## FASE 10 — Welcome, Login, dan Register
+
+### Tujuan pembelajaran
+Mengenal cara App Router Next.js memetakan file `page.tsx` ke URL dan cara berbagi komponen UI antarhalaman.
+
+### Penjelasan halaman
+`/` menjadi halaman Welcome MYLMS dengan pengantar singkat dan tautan ke `/login` serta `/register`. Halaman Login menyediakan input email dan password. Halaman Register menyediakan nama lengkap, email, password, konfirmasi password, serta role Guru atau Siswa; pilihan Admin tidak disediakan. Semua halaman memakai tampilan terang, aksen biru, dan tata letak responsif.
+
+Login dan Register saat ini hanya UI. Tombol kirim dinonaktifkan dan keterangan menjelaskan autentikasi belum terhubung. Tidak ada request, pengalihan ke dashboard, ataupun penyimpanan akun. Pengiriman data menunggu endpoint API Laravel.
+
+### Penjelasan komponen dan kode
+- `src/components/auth/Brand.tsx` menampilkan tanda dan nama MYLMS serta tautan pulang ke Welcome; komponen ini dipakai ulang di tiga halaman.
+- `src/components/auth/AuthNotice.tsx` menjelaskan status integrasi autentikasi.
+- `src/app/page.tsx`, `src/app/login/page.tsx`, dan `src/app/register/page.tsx` mengekspor komponen halaman untuk route `/`, `/login`, dan `/register`. App Router mengenali route berdasarkan lokasi file.
+- `Link` dari `next/link` digunakan untuk navigasi. Label input terhubung ke `id`; `autoComplete` memberi petunjuk jenis isian pada browser. Tombol memakai `disabled` agar alur tidak berpura-pura berhasil.
+
+### Command dan hasil pemeriksaan
+`npm.cmd run lint` berhasil tanpa error. Build biasa ke `.next` gagal karena file trace dan lock tidak dapat diakses (EPERM). Build berhasil saat output diarahkan sementara ke `.next-fase10`; konfigurasi dan `tsconfig.json` dikembalikan setelah build. Ketiga route merespons HTTP 200 dan tautan antarrute diperiksa. Role Guru/Siswa ada dan Admin tidak ada. Belum dilakukan pemeriksaan tampilan lewat browser.
+
+### File dan folder
+Halaman Login dan Register berada di `src/app/login/` dan `src/app/register/`. Komponen bersama berada di `src/components/auth/`. Welcome menggantikan preview di `src/app/page.tsx`; dashboard role tidak diubah.
+
+### Hasil yang diharapkan
+Riwayat bagian ini menjelaskan implementasi FASE 10 sebelum revisi pendaftaran; status terbaru dicatat setelah bagian tersebut.
+
+## Revisi FASE 10 — Login tanpa pendaftaran mandiri
+
+### Aturan akun dan autentikasi
+Halaman publik MYLMS hanya menyediakan akses Login. Pendaftaran mandiri dihapus karena akun Siswa dibuat oleh Admin, lalu informasi login diberikan kepada Siswa. Tidak ada alur pembuatan akun Guru yang ditambahkan. Halaman Login meminta email dan password serta menjelaskan bahwa kredensial diberikan Admin.
+
+API Laravel belum tersedia, sehingga tombol Login tetap nonaktif. Form tidak mengirim atau menyimpan data, tidak membuat sesi autentikasi, dan tidak mengarahkan pengguna ke dashboard. Route `/register` tidak lagi memiliki file halaman; Next.js menampilkan 404. Backend dan database tidak diubah.
+
+### File yang diubah dan dihapus
+- Diubah: `src/app/page.tsx` menampilkan satu tombol Masuk; `src/app/login/page.tsx` menampilkan kredensial Admin dan keterangan autentikasi; `src/components/auth/Brand.tsx` menegaskan identitas MYLMS; `docs/STRUKTUR-PROJECT.md` memperbarui inventaris.
+- Dihapus: `src/app/register/page.tsx` (sudah tidak ada di workspace saat revisi diperiksa).
+- Tidak ada komponen khusus Register tersisa dan tidak ada dependency yang ditambahkan.
+
+### Pemeriksaan revisi
+Hasil lint, build, route, dan pencarian tautan setelah revisi dicatat pada `COMMAND-LOG.md`. Pemeriksaan visual browser belum dilakukan.
+
+### Hasil yang diharapkan
+Pengunjung memakai halaman Welcome untuk menuju Login. Admin membuat akun Siswa; autentikasi tetap menunggu API Laravel.

@@ -7,7 +7,11 @@ Inventaris ini mencatat file sumber frontend, konfigurasi, dokumentasi, serta st
 | `src/` | Kode sumber frontend | Menampung aplikasi Next.js dan starter Vite sementara. |
 | `src/app/` | Routing App Router | Folder route utama Next.js. |
 | `src/app/layout.tsx` | Kerangka bersama halaman | Menetapkan bahasa dokumen, metadata, dan memuat CSS global. |
-| `src/app/page.tsx` | Halaman route `/` | Showcase komponen dasar; terpisah dari dashboard role. |
+| `src/app/page.tsx` | Halaman route `/` | Welcome MYLMS dengan satu tombol Masuk menuju `/login`; tidak memuat preview dashboard atau tautan pendaftaran. |
+| `src/app/login/page.tsx` | Halaman route `/login` | UI Masuk dengan email/password; akun Siswa dibuat Admin dan autentikasi menunggu API. |
+| `/register` | Tidak tersedia | Route pendaftaran mandiri dihapus pada Revisi FASE 10; App Router mengembalikan 404. |
+| `src/components/auth/Brand.tsx` | Identitas MYLMS bersama | Menampilkan tanda dan nama MYLMS yang menautkan kembali ke Welcome. |
+| `src/components/auth/AuthNotice.tsx` | Keterangan status autentikasi | Menjelaskan bahwa autentikasi belum terhubung dan data belum dikirim/disimpan. |
 | `src/app/globals.css` | Style global | Mengimpor Tailwind CSS v4 dan style dasar halaman. |
 | `src/app/admin/` | Segmen route Admin | Menghasilkan `/admin`; subfolder `kelas/` menyediakan halaman kelas Admin. |
 | `src/app/admin/page.tsx` | Dashboard Admin | Ringkasan aktivitas dengan empty state; menu Kelas menuju `/admin/kelas`. |
@@ -43,7 +47,7 @@ Inventaris ini mencatat file sumber frontend, konfigurasi, dokumentasi, serta st
 | `src/assets/` | Aset demo Vite | Berisi gambar hero dan logo React/Vite. |
 | `public/` | Aset publik | Berisi favicon dan ikon SVG starter. |
 | `docs/` | Dokumentasi project | Modul pembelajaran, inventaris file, dan log command. |
-| `docs/MODUL-PEMBELAJARAN.md` | Modul pembelajaran | Materi 12 bab; BAB 10 mencatat Kelas FASE 5 dan FASE 9, Materi FASE 6, Tugas FASE 7, serta Ujian FASE 8. |
+| `docs/MODUL-PEMBELAJARAN.md` | Modul pembelajaran | Materi dan riwayat FASE 1–10, termasuk revisi aturan akun publik. |
 | `docs/STRUKTUR-PROJECT.md` | Inventaris project | Daftar file/folder dan penjelasannya. |
 | `docs/COMMAND-LOG.md` | Log terminal | Mencatat command yang benar-benar dijalankan, termasuk audit dan pengujian FASE 9. |
 | `package.json` | Manifest npm | Dependency dan script Next.js serta script Vite sementara. |

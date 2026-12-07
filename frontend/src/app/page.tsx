@@ -1,87 +1,27 @@
-import { Bell, BookOpen, ClipboardCheck, FileQuestion } from 'lucide-react'
-import DashboardLayout from '@/components/layout/DashboardLayout'
-import type { SidebarItem } from '@/components/layout/Sidebar'
-import Card from '@/components/ui/Card'
-import Input from '@/components/ui/Input'
-import ModalPreview from '@/components/ui/ModalPreview'
-import Table, { type TableColumn } from '@/components/ui/Table'
-
-// Contoh menu ini hanya untuk preview: hanya Ringkasan yang memiliki route aktif saat ini.
-const previewNavigation: SidebarItem[] = [
-  { label: 'Ringkasan', icon: 'dashboard', href: '/' },
-  { label: 'Kelas', icon: 'classes', disabled: true, statusLabel: 'Menyusul' },
-  { label: 'Materi', icon: 'materials', disabled: true, statusLabel: 'Menyusul' },
-  { label: 'Tugas', icon: 'tasks', disabled: true, statusLabel: 'Menyusul' },
-  { label: 'Ujian', icon: 'exams', disabled: true, statusLabel: 'Menyusul' },
-]
-
-// Konfigurasi kolom memperagakan Table tanpa membuat baris data contoh.
-type TablePreviewRow = { item: string; status: string }
-
-const previewColumns: TableColumn<TablePreviewRow>[] = [
-  { key: 'item', header: 'Kolom item', cell: (row) => row.item },
-  { key: 'status', header: 'Kolom status', cell: (row) => row.status },
-]
+import Link from 'next/link'
+import Brand from '@/components/auth/Brand'
 
 export default function HomePage() {
   return (
-    <DashboardLayout navigationItems={previewNavigation} pageTitle="Ringkasan">
-      <div className="mx-auto max-w-5xl">
-        <p className="mb-5 text-sm text-slate-600">
-          Pratinjau antarmuka saja. Belum ada akun pengguna atau data kelas, tugas, materi, dan ujian dari backend.
-        </p>
-
-        <Card
-          aria-label="Informasi pratinjau"
-          description="Komponen dapat diperiksa tanpa data akun atau koneksi backend."
-          headerAction={<ModalPreview />}
-          title="Pratinjau komponen UI"
-        >
-          <div className="max-w-xl">
-            <Input
-              hint="Kolom ini hanya contoh tampilan dan belum mengirim atau menyimpan data."
-              id="ui-preview-input"
-              label="Kolom isian"
-              placeholder="Contoh teks"
-            />
+    <main className="min-h-screen bg-white px-5 py-7 sm:px-8 sm:py-9">
+      <header className="mx-auto flex w-full max-w-6xl items-center">
+        <Brand />
+      </header>
+      <section className="mx-auto grid min-h-[calc(100vh-120px)] w-full max-w-6xl items-center py-16 md:grid-cols-[minmax(0,1fr)_300px] md:gap-20">
+        <div className="max-w-2xl">
+          <p className="text-sm font-semibold tracking-wide text-blue-700">My Learning Management System</p>
+          <h1 className="mt-5 max-w-xl text-4xl font-bold leading-tight tracking-tight text-slate-900 sm:text-5xl">Belajar lebih terarah bersama MYLMS.</h1>
+          <p className="mt-6 max-w-xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">Satu ruang untuk mendukung kegiatan belajar, materi, tugas, dan ujian bagi guru dan siswa.</p>
+          <div className="mt-9">
+            <Link className="inline-flex min-h-12 items-center justify-center rounded-lg bg-blue-700 px-6 text-sm font-semibold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" href="/login">Masuk</Link>
           </div>
-
-          <div className="mt-7">
-            <div className="mb-3">
-              <h3 className="text-sm font-semibold text-slate-900">Tabel kosong</h3>
-              <p className="mt-1 text-xs text-slate-500">Belum ada baris karena data backend belum dihubungkan.</p>
-            </div>
-            <Table
-              caption="Contoh struktur tabel tanpa data"
-              columns={previewColumns}
-              emptyMessage="Tidak ada data untuk ditampilkan."
-              getRowKey={(row) => row.item}
-              rows={[]}
-            />
-          </div>
-
-          <div className="mt-5 flex flex-wrap gap-x-6 gap-y-3 border-t border-slate-100 pt-4">
-            <PreviewItem icon={BookOpen} label="Menu contoh" />
-            <PreviewItem icon={ClipboardCheck} label="Belum ada data API" />
-            <PreviewItem icon={FileQuestion} label="Fitur bertahap" />
-          </div>
-        </Card>
-
-        <p className="mt-5 flex items-center gap-2 text-xs text-slate-500">
-          <Bell aria-hidden="true" className="h-4 w-4" />
-          Menu yang bertanda “Menyusul” belum memiliki halaman dan tidak dapat dibuka.
-        </p>
-      </div>
-    </DashboardLayout>
-  )
-}
-
-// Baris informasi kecil menjaga pesan preview konsisten tanpa memakai angka rekaan.
-function PreviewItem({ icon: Icon, label }: { icon: typeof BookOpen; label: string }) {
-  return (
-    <div className="flex items-center gap-2 text-sm text-slate-600">
-      <Icon aria-hidden="true" className="h-4 w-4 text-blue-700" />
-      <span>{label}</span>
-    </div>
+        </div>
+        <aside className="mt-12 border-l-2 border-blue-700 py-1 pl-6 md:mt-0" aria-label="Tentang MYLMS">
+          <h2 className="text-sm font-semibold text-slate-900">Ruang belajar yang terhubung</h2>
+          <p className="mt-3 text-sm leading-6 text-slate-600">Akses kegiatan pembelajaran dalam satu platform yang mudah digunakan.</p>
+        </aside>
+      </section>
+      <footer className="mx-auto w-full max-w-6xl border-t border-slate-100 pt-5 text-xs text-slate-500">MYLMS · Platform pembelajaran untuk guru dan siswa</footer>
+    </main>
   )
 }
