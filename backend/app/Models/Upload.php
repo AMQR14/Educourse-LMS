@@ -3,15 +3,22 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Upload extends Model
 {
-    protected $guarded = [
-        'id'
-    ];
+    use SoftDeletes;
 
-    public function jawabanSiswa()
+    protected $guarded = ['id'];
+
+    public function kelas(): BelongsTo
     {
-        return $this->belongsTo(JawabanSiswa::class, 'jawaban_siswa_id', 'id');
+        return $this->belongsTo(Kelas::class);
+    }
+
+    public function pengunggah(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
     }
 }

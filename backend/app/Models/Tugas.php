@@ -3,15 +3,35 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Tugas extends Model
 {
-    protected $guarded = [
-        'id'
-    ];
+    use SoftDeletes;
 
-    public function kelas()
+    protected $table = 'tugas';
+
+    protected $guarded = ['id'];
+
+    protected function casts(): array
     {
-        return $this->belongsTo(Kelas::class, 'kelas_id', 'id');
+        return ['tenggat' => 'datetime'];
+    }
+
+    public function guru(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function kelas(): BelongsTo
+    {
+        return $this->belongsTo(Kelas::class);
+    }
+
+    public function pengumpulan(): HasMany
+    {
+        return $this->hasMany(PengumpulanTugas::class);
     }
 }
