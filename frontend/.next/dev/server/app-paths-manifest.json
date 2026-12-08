@@ -1,0 +1,7 @@
+{
+  "/admin/pengguna/page": "app/admin/pengguna/page.js",
+  "/guru/ujian/[id]/page": "app/guru/ujian/[id]/page.js",
+  "/guru/ujian/[id]/soal/page": "app/guru/ujian/[id]/soal/page.js",
+  "/guru/ujian/page": "app/guru/ujian/page.js",
+  "/siswa/ujian/page": "app/siswa/ujian/page.js"
+}

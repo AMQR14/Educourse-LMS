@@ -1,131 +1,160 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { ApiError, apiRequest } from '@/lib/api'
+import type { ApiItem, ApiList, Kelas, Paginated, UserRecord } from '@/lib/lms'
 import Button from '@/components/ui/Button'
 import Card from '@/components/ui/Card'
 import Input from '@/components/ui/Input'
 import Modal from '@/components/ui/Modal'
 import Table, { type TableColumn } from '@/components/ui/Table'
 
-// Tipe data tampilan untuk kelas; ini belum mengunci bentuk response backend.
-type AdminClassRow = {
-  id: number
-  name: string
-  description: string
-  teacherName: string
-  code: string
-  codeActive: boolean
+type ClassFormValues = { nama: string; deskripsi: string; guru_id: string }
+
+function messageFrom(error: unknown): string {
+  if (error instanceof ApiError && error.status === 409) return error.message
+  return error instanceof Error ? error.message : 'Permintaan kelas gagal.'
 }
 
-// Tidak ada sumber API kelas yang ditemukan, sehingga daftar sengaja kosong.
-const classRows: AdminClassRow[] = []
-
 export default function AdminClassManager() {
-  const [isCreateOpen, setIsCreateOpen] = useState(false)
+  const [classes, setClasses] = useState<Kelas[]>([])
+  const [teachers, setTeachers] = useState<UserRecord[]>([])
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [activeClass, setActiveClass] = useState<Kelas | null>(null)
+  const [isOpen, setIsOpen] = useState(false)
+  const [values, setValues] = useState<ClassFormValues>({ nama: '', deskripsi: '', guru_id: '' })
 
-  // Kolom aksi disiapkan untuk kelas dari API, tetapi tetap nonaktif sampai backend mendukungnya.
-  const columns: TableColumn<AdminClassRow>[] = [
-    { key: 'name', header: 'Nama kelas', cell: (row) => row.name },
-    { key: 'description', header: 'Deskripsi', cell: (row) => row.description || '—' },
-    { key: 'teacherName', header: 'Guru pengampu', cell: (row) => row.teacherName },
-    { key: 'code', header: 'Kode kelas', cell: (row) => row.code, className: 'whitespace-nowrap' },
-    {
-      key: 'codeActions',
-      header: 'Pengaturan kode',
-      cell: (row) => (
-        <div className="flex gap-2">
-          <Button aria-label={`Ganti kode kelas ${row.name}`} disabled size="small" title="Menunggu API backend" variant="secondary">Ganti</Button>
-          <Button aria-label={`${row.codeActive ? 'Nonaktifkan' : 'Aktifkan'} kode kelas ${row.name}`} disabled size="small" title="Menunggu API backend" variant="quiet">
-            {row.codeActive ? 'Nonaktifkan' : 'Aktifkan'}
-          </Button>
-        </div>
-      ),
-    },
-    {
-      key: 'actions',
-      header: 'Aksi',
-      cell: (row) => (
-        <div className="flex gap-2">
-          <Button aria-label={`Edit kelas ${row.name}`} disabled size="small" title="Menunggu API backend" variant="secondary">Edit</Button>
-          <Button aria-label={`Hapus kelas ${row.name}`} disabled size="small" title="Menunggu API backend" variant="quiet">Hapus</Button>
-        </div>
-      ),
-    },
-  ]
+  const loadData = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const [classResponse, userResponse] = await Promise.all([
+        apiRequest<ApiList<Kelas>>('/kelas'),
+        apiRequest<Paginated<UserRecord>>('/users?role=guru&per_page=100'),
+      ])
+      const withTeachers = await Promise.all(classResponse.data.map(async (kelas) => {
+        try {
+          const detail = await apiRequest<ApiItem<Kelas>>(`/kelas/${kelas.id}`)
+          return detail.data
+        } catch {
+          return kelas
+        }
+      }))
+      setClasses(withTeachers)
+      setTeachers(userResponse.data)
+    } catch (loadError) {
+      setError(messageFrom(loadError))
+    } finally {
+      setLoading(false)
+    }
+  }, [])
 
-  // Form hanya menahan aksi submit agar tidak memberi kesan kelas tersimpan.
-  function preventUnavailableSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  useEffect(() => { void loadData() }, [loadData])
+
+  const unassignedTeachers = useMemo(
+    () => teachers.filter((teacher) => !classes.some((kelas) => kelas.guru_id === teacher.id && kelas.id !== activeClass?.id)),
+    [activeClass?.id, classes, teachers],
+  )
+
+  function openCreate() {
+    setActiveClass(null)
+    setValues({ nama: '', deskripsi: '', guru_id: '' })
+    setError(null)
+    setNotice(null)
+    setIsOpen(true)
   }
+
+  function openEdit(kelas: Kelas) {
+    setActiveClass(kelas)
+    setValues({ nama: kelas.nama, deskripsi: kelas.deskripsi ?? '', guru_id: kelas.guru_id?.toString() ?? '' })
+    setError(null)
+    setNotice(null)
+    setIsOpen(true)
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (saving) return
+    setSaving(true)
+    setError(null)
+    setNotice(null)
+    try {
+      const payload = { nama: values.nama.trim(), deskripsi: values.deskripsi.trim() || null }
+      if (!activeClass) {
+        if (!values.guru_id) throw new Error('Pilih Guru pengampu kelas.')
+        const created = await apiRequest<ApiItem<Kelas>>('/kelas', {
+          method: 'POST', body: { ...payload, guru_id: Number(values.guru_id) },
+        })
+        setNotice(`Kelas dibuat. Kode otomatis: ${created.data.kode}`)
+      } else {
+        await apiRequest<ApiItem<Kelas>>(`/kelas/${activeClass.id}`, { method: 'PUT', body: payload })
+        if (values.guru_id && Number(values.guru_id) !== activeClass.guru_id) {
+          await apiRequest<ApiItem<Kelas>>(`/kelas/${activeClass.id}/guru`, {
+            method: 'PUT', body: { guru_id: Number(values.guru_id) },
+          })
+        }
+        setNotice('Informasi kelas berhasil diperbarui.')
+      }
+      setIsOpen(false)
+      await loadData()
+    } catch (saveError) {
+      setError(messageFrom(saveError))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function archiveClass(kelas: Kelas) {
+    if (!window.confirm(`Arsipkan kelas “${kelas.nama}”?`)) return
+    setError(null)
+    setNotice(null)
+    try {
+      const result = await apiRequest<{ message: string }>(`/kelas/${kelas.id}`, { method: 'DELETE' })
+      setNotice(result.message)
+      await loadData()
+    } catch (deleteError) {
+      setError(messageFrom(deleteError))
+    }
+  }
+
+  const columns: TableColumn<Kelas>[] = [
+    { key: 'nama', header: 'Nama kelas', cell: (row) => row.nama },
+    { key: 'deskripsi', header: 'Deskripsi', cell: (row) => row.deskripsi || '—' },
+    { key: 'guru', header: 'Guru pengampu', cell: (row) => row.guru?.nama ?? teachers.find((teacher) => teacher.id === row.guru_id)?.nama ?? 'Belum ditugaskan' },
+    { key: 'kode', header: 'Kode kelas', cell: (row) => <span className="font-mono font-semibold">{row.kode}</span> },
+    { key: 'actions', header: 'Aksi', cell: (row) => (
+      <div className="flex gap-2">
+        <Button onClick={() => openEdit(row)} size="small" variant="secondary">Edit</Button>
+        <Button onClick={() => void archiveClass(row)} size="small" variant="quiet">Arsipkan</Button>
+      </div>
+    ) },
+  ]
 
   return (
     <>
-      <Card
-        aria-label="Pengelolaan kelas oleh Admin"
-        description="Admin dapat menyiapkan kelas dan memilih Guru setelah API tersedia."
-        headerAction={<Button onClick={() => setIsCreateOpen(true)}>Tambah Kelas</Button>}
-        title="Semua kelas"
-      >
-        <Table
-          caption="Daftar seluruh kelas"
-          columns={columns}
-          emptyMessage="Daftar kelas belum tersedia karena sumber data belum tersambung."
-          getRowKey={(row) => row.id}
-          rows={classRows}
-        />
-        <p className="mt-4 text-sm leading-5 text-slate-600">
-          Kode dibuat oleh backend. Aksi edit, hapus, ganti kode, dan menonaktifkan kode menunggu API.
-        </p>
-      </Card>
-
-      <Modal
-        description="Form ini hanya pratinjau. Kelas belum akan tersimpan sebelum API tersedia."
-        footer={(
-          <>
-            <Button onClick={() => setIsCreateOpen(false)} variant="secondary">Batal</Button>
-            <Button disabled form="create-class-form" title="Simpan tersedia setelah API backend terhubung" type="submit">
-              Simpan Kelas
-            </Button>
-          </>
+      <Card aria-label="Pengelolaan kelas oleh Admin" description="Kode kelas dibuat otomatis oleh backend." headerAction={<Button onClick={openCreate}>Tambah Kelas</Button>} title="Semua kelas">
+        {error && <p aria-live="polite" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">{error}</p>}
+        {notice && <p aria-live="polite" className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
+        {loading ? <p className="py-8 text-center text-sm text-slate-500">Memuat kelas…</p> : (
+          <Table caption="Daftar seluruh kelas" columns={columns} emptyMessage="Belum ada kelas." getRowKey={(row) => row.id} rows={classes} />
         )}
-        isOpen={isCreateOpen}
-        onClose={() => setIsCreateOpen(false)}
-        title="Tambah Kelas"
-      >
-        <form className="space-y-4" id="create-class-form" onSubmit={preventUnavailableSubmit}>
-          <Input autoComplete="off" id="class-name" label="Nama kelas" placeholder="Masukkan nama kelas" required />
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-800" htmlFor="class-description">
-              Deskripsi kelas <span className="font-normal text-slate-500">(opsional)</span>
-            </label>
-            <textarea
-              className="block min-h-24 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700/15"
-              id="class-description"
-              placeholder="Tambahkan keterangan kelas jika diperlukan"
-              rows={3}
-            />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-800" htmlFor="class-teacher">
-              Guru pengampu
-            </label>
-            <select
-              className="block min-h-10 w-full rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-500"
-              disabled
-              id="class-teacher"
-            >
-              <option>Daftar Guru tersedia setelah API tersambung</option>
+      </Card>
+      <Modal description={activeClass ? 'Perbarui informasi dan penugasan guru.' : 'Pilih Guru yang belum ditugaskan ke kelas lain.'} footer={(
+        <><Button disabled={saving} onClick={() => setIsOpen(false)} variant="secondary">Batal</Button><Button disabled={saving || (!activeClass && unassignedTeachers.length === 0)} form="class-form" type="submit">{saving ? 'Menyimpan…' : activeClass ? 'Simpan perubahan' : 'Buat kelas'}</Button></>
+      )} isOpen={isOpen} onClose={() => setIsOpen(false)} title={activeClass ? 'Edit kelas' : 'Tambah kelas'}>
+        <form className="space-y-4" id="class-form" onSubmit={handleSubmit}>
+          <Input autoComplete="off" id="class-name" label="Nama kelas" onChange={(event) => setValues({ ...values, nama: event.target.value })} required value={values.nama} />
+          <div><label className="mb-1.5 block text-sm font-medium text-slate-800" htmlFor="class-description">Deskripsi (opsional)</label><textarea className="block min-h-24 w-full rounded-md border border-slate-300 px-3 py-2 text-sm" id="class-description" onChange={(event) => setValues({ ...values, deskripsi: event.target.value })} value={values.deskripsi} /></div>
+          <label className="block text-sm font-medium text-slate-800" htmlFor="class-teacher">Guru pengampu
+            <select className="mt-1.5 block min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm" id="class-teacher" onChange={(event) => setValues({ ...values, guru_id: event.target.value })} required value={values.guru_id}>
+              <option value="">{unassignedTeachers.length ? 'Pilih Guru' : 'Belum ada Guru yang tersedia'}</option>{unassignedTeachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.nama} · {teacher.email}</option>)}
             </select>
-          </div>
-          <div className="border-t border-slate-200 pt-3">
-            <p className="text-sm font-medium text-slate-800">Kode kelas</p>
-            <p className="mt-1 text-sm leading-5 text-slate-600">
-              Backend akan membuat kode unik secara otomatis. Admin tidak mengisi kode secara manual.
-            </p>
-          </div>
-          <p className="text-sm text-slate-600">
-            Simpan dinonaktifkan agar form ini tidak memberi kesan kelas sudah dibuat.
-          </p>
+          </label>
+          {activeClass && <p className="rounded bg-slate-50 p-3 text-sm text-slate-600">Kode kelas: <strong className="font-mono">{activeClass.kode}</strong> · Kode dikelola backend.</p>}
+          {error && <p className="text-sm text-red-700" role="alert">{error}</p>}
         </form>
       </Modal>
     </>

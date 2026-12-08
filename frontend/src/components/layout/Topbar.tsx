@@ -1,19 +1,51 @@
-import { CircleUserRound } from 'lucide-react'
+'use client'
+
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { CircleUserRound, LogOut } from 'lucide-react'
+import { useAuth } from '@/lib/auth'
 
 type TopbarProps = {
   title: string
   accountLabel?: string
 }
 
-// Topbar hanya menampilkan judul halaman dan status akun yang disediakan pemanggil.
-export default function Topbar({ title, accountLabel = 'Akun belum tersambung' }: TopbarProps) {
+export default function Topbar({ title, accountLabel }: TopbarProps) {
+  const router = useRouter()
+  const { user, logout } = useAuth()
+  const [loggingOut, setLoggingOut] = useState(false)
+  const [logoutError, setLogoutError] = useState<string | null>(null)
+  const displayedAccount = accountLabel ?? user?.nama ?? user?.email ?? 'Memuat akun'
+
+  async function handleLogout() {
+    setLogoutError(null)
+    setLoggingOut(true)
+    try {
+      await logout()
+      router.replace('/login')
+    } catch (error) {
+      setLogoutError(error instanceof Error ? error.message : 'Logout belum berhasil. Silakan coba lagi.')
+    } finally {
+      setLoggingOut(false)
+    }
+  }
+
   return (
-    <header className="flex min-h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white px-5 pl-[4.75rem] sm:px-8 sm:pl-[4.75rem] md:px-8">
-      <h1 className="truncate text-base font-semibold text-slate-900 sm:text-lg">{title}</h1>
-      <div aria-label="Informasi akun" className="flex min-w-0 items-center gap-2 text-sm text-slate-600" role="group">
-        <CircleUserRound aria-hidden="true" className="h-5 w-5 shrink-0 text-slate-500" />
-        <span className="max-w-44 truncate sm:max-w-none">{accountLabel}</span>
-      </div>
-    </header>
+    <>
+      <header className="flex min-h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 pl-[4.75rem] sm:px-8 sm:pl-[4.75rem] md:px-8">
+        <h1 className="truncate text-base font-semibold text-slate-900 sm:text-lg">{title}</h1>
+        <div className="flex min-w-0 items-center gap-3">
+          <div aria-label="Informasi akun" className="flex min-w-0 items-center gap-2 text-sm text-slate-600" role="group">
+            <CircleUserRound aria-hidden="true" className="h-5 w-5 shrink-0 text-slate-500" />
+            <span className="max-w-32 truncate sm:max-w-none">{displayedAccount}</span>
+          </div>
+          <button aria-label="Keluar dari akun" className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg border border-slate-200 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60" disabled={loggingOut} onClick={handleLogout} type="button">
+            <LogOut aria-hidden="true" className="h-4 w-4" />
+            <span className="hidden sm:inline">{loggingOut ? 'Keluar…' : 'Keluar'}</span>
+          </button>
+        </div>
+      </header>
+      {logoutError && <p aria-live="polite" className="border-b border-red-200 bg-red-50 px-5 py-2 text-right text-sm text-red-800" role="alert">{logoutError}</p>}
+    </>
   )
 }

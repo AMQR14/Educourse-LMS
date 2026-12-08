@@ -1,0 +1,201 @@
+'use client'
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { ApiError, apiRequest } from '@/lib/api'
+import type { ApiItem, ApiList, HasilUjian, Kelas, OpsiSoal, SoalUjian, Ujian } from '@/lib/lms'
+import { formatExamDate, parseLocalDateTime } from '@/lib/lms'
+import Button from '@/components/ui/Button'
+import Card from '@/components/ui/Card'
+
+type AttemptState = { hasil_id: number; mulai_at: string; batas_waktu: string | null }
+type AnswerValue = { opsi_soal_id: string; jawaban_essay: string }
+type Props = { examId: number }
+
+const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'Permintaan ujian gagal.'
+const isAnswered = (question: SoalUjian, value?: AnswerValue) => question.jenis === 'pilihan_ganda' ? Boolean(value?.opsi_soal_id) : Boolean(value?.jawaban_essay.trim())
+
+export default function StudentExamPage({ examId }: Props) {
+  const router = useRouter()
+  const [exam, setExam] = useState<Ujian | null>(null)
+  const [className, setClassName] = useState('')
+  const [result, setResult] = useState<HasilUjian | null>(null)
+  const [attempt, setAttempt] = useState<AttemptState | null>(null)
+  const [answers, setAnswers] = useState<Record<number, AnswerValue>>({})
+  const [saveStatus, setSaveStatus] = useState<Record<number, string>>({})
+  const [activeIndex, setActiveIndex] = useState(0)
+  const [secondsLeft, setSecondsLeft] = useState<number | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [working, setWorking] = useState(false)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [resultHidden, setResultHidden] = useState(false)
+  const timers = useRef<Record<number, number>>({})
+  const requests = useRef<Record<number, Promise<boolean> | undefined>>({})
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError('')
+    try {
+      const [detail, classes] = await Promise.all([
+        apiRequest<ApiItem<Ujian>>(`/ujian/${examId}`),
+        apiRequest<ApiList<Kelas>>('/kelas'),
+      ])
+      const sortedExam = { ...detail.data, soal: [...(detail.data.soal ?? [])].sort((a, b) => a.urutan - b.urutan) }
+      setExam(sortedExam)
+      setClassName(classes.data.find((kelas) => kelas.id === sortedExam.kelas_id)?.nama ?? 'Kelas')
+      try {
+        const ownResult = await apiRequest<ApiItem<HasilUjian | null>>(`/ujian/${examId}/hasil-saya`)
+        setResult(ownResult.data)
+        setResultHidden(false)
+        const savedAnswers = ownResult.data?.jawaban ?? []
+        setAnswers(Object.fromEntries(savedAnswers.map((answer) => [answer.soal_id, {
+          opsi_soal_id: answer.opsi_soal_id?.toString() ?? '',
+          jawaban_essay: answer.jawaban_essay ?? '',
+        }])))
+        setSaveStatus(Object.fromEntries(savedAnswers.map((answer) => [answer.soal_id, 'Tersimpan'])))
+        if (ownResult.data?.status === 'berlangsung') {
+          const resumed = await apiRequest<ApiItem<AttemptState>>(`/ujian/${examId}/start`, { method: 'POST' })
+          setAttempt(resumed.data)
+        }
+      } catch (resultError) {
+        if (!(resultError instanceof ApiError && resultError.status === 403)) throw resultError
+        setResultHidden(true)
+        setAttempt(null)
+      }
+    } catch (loadError) { setError(errorMessage(loadError)) }
+    finally { setLoading(false) }
+  }, [examId])
+
+  useEffect(() => { void load() }, [load])
+  useEffect(() => () => Object.values(timers.current).forEach((timer) => window.clearTimeout(timer)), [])
+
+  useEffect(() => {
+    if (!attempt?.batas_waktu) { setSecondsLeft(null); return }
+    const update = () => {
+      const deadline = parseLocalDateTime(attempt.batas_waktu)
+      setSecondsLeft(deadline ? Math.max(0, Math.ceil((deadline.getTime() - Date.now()) / 1000)) : null)
+    }
+    update()
+    const interval = window.setInterval(update, 1000)
+    return () => window.clearInterval(interval)
+  }, [attempt?.batas_waktu])
+
+  const questions = exam?.soal ?? []
+  const answeredCount = questions.filter((question) => isAnswered(question, answers[question.id])).length
+  const unansweredCount = questions.length - answeredCount
+  const canShowFinish = questions.length === 1 || unansweredCount === 0
+  const currentQuestion = questions[Math.min(activeIndex, Math.max(questions.length - 1, 0))]
+
+  async function startExam() {
+    if (!exam || working) return
+    setWorking(true)
+    setError('')
+    try {
+      const response = await apiRequest<ApiItem<AttemptState>>(`/ujian/${exam.id}/start`, { method: 'POST' })
+      setAttempt(response.data)
+      setNotice('Ujian dimulai. Jawaban akan tersimpan otomatis.')
+    } catch (startError) { setError(errorMessage(startError)) }
+    finally { setWorking(false) }
+  }
+
+  async function saveAnswer(question: SoalUjian, value: AnswerValue): Promise<boolean> {
+    if (!exam || !attempt) return false
+    const previous = requests.current[question.id]
+    if (previous) await previous.catch(() => false)
+    const body = question.jenis === 'pilihan_ganda'
+      ? { opsi_soal_id: Number(value.opsi_soal_id) }
+      : { jawaban_essay: value.jawaban_essay }
+    const request = (async () => {
+      setSaveStatus((current) => ({ ...current, [question.id]: 'Menyimpan…' }))
+      try {
+        await apiRequest<ApiItem<unknown>>(`/ujian/${exam.id}/jawaban/${question.id}`, { method: 'PUT', body })
+        setSaveStatus((current) => ({ ...current, [question.id]: 'Tersimpan' }))
+        return true
+      } catch (saveError) {
+        setSaveStatus((current) => ({ ...current, [question.id]: 'Gagal disimpan' }))
+        setError(errorMessage(saveError))
+        return false
+      }
+    })()
+    requests.current[question.id] = request
+    try { return await request } finally { requests.current[question.id] = undefined }
+  }
+
+  function updateAnswer(question: SoalUjian, value: AnswerValue) {
+    setAnswers((current) => ({ ...current, [question.id]: value }))
+    setSaveStatus((current) => ({ ...current, [question.id]: 'Menunggu penyimpanan…' }))
+    const previousTimer = timers.current[question.id]
+    if (previousTimer) window.clearTimeout(previousTimer)
+    timers.current[question.id] = window.setTimeout(() => {
+      delete timers.current[question.id]
+      void saveAnswer(question, value)
+    }, 650)
+  }
+
+  async function finishExam() {
+    if (!exam || !attempt || working) return
+    if (!window.confirm(`Kumpulkan ujian sekarang? ${answeredCount} dari ${questions.length} soal terjawab. Jawaban akan disimpan dahulu sebelum ujian dikumpulkan.`)) return
+    setWorking(true)
+    setError('')
+    for (const question of questions) {
+      const timer = timers.current[question.id]
+      if (timer) window.clearTimeout(timer)
+      delete timers.current[question.id]
+      const value = answers[question.id]
+      if (isAnswered(question, value) && !await saveAnswer(question, value)) {
+        setWorking(false)
+        return
+      }
+    }
+    try {
+      const response = await apiRequest<ApiItem<HasilUjian>>(`/ujian/${exam.id}/finish`, { method: 'POST' })
+      setAttempt(null)
+      setResult(response.data)
+      setNotice(response.message ?? 'Ujian berhasil dikumpulkan.')
+      try {
+        const ownResult = await apiRequest<ApiItem<HasilUjian | null>>(`/ujian/${exam.id}/hasil-saya`)
+        setResult(ownResult.data)
+      } catch (resultError) {
+        if (!(resultError instanceof ApiError && resultError.status === 403)) throw resultError
+        setResultHidden(true)
+      }
+    } catch (finishError) { setError(errorMessage(finishError)) }
+    finally { setWorking(false) }
+  }
+
+  if (loading) return <div className="mx-auto max-w-5xl"><Card title="Memuat ujian"><p className="text-sm text-slate-500">Memuat informasi ujian…</p></Card></div>
+  if (error && !exam) return <div className="mx-auto max-w-5xl space-y-4"><p className="rounded-lg bg-red-50 p-4 text-sm text-red-800" role="alert">{error}</p><Button onClick={() => void load()} variant="secondary">Coba lagi</Button></div>
+  if (!exam) return null
+
+  return <div className="mx-auto max-w-6xl space-y-5">
+    <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-sm text-slate-500">{className}</p><h1 className="mt-1 text-2xl font-semibold text-slate-900">{exam.judul}</h1></div><Button onClick={() => router.push('/siswa/ujian')} variant="secondary">Kembali ke daftar ujian</Button></div>
+    {error && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">{error}</p>}
+    {notice && <p className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800" role="status">{notice}</p>}
+    {!attempt && !result && !resultHidden && <Card title="Ringkasan ujian" description={exam.text || 'Tidak ada deskripsi tambahan.'}>
+      <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-600"><span>Durasi: {exam.durasi_menit ? `${exam.durasi_menit} menit` : 'Tidak ditentukan'}</span><span>Mulai: {formatExamDate(exam.waktu_mulai)}</span><span>Selesai: {formatExamDate(exam.waktu_selesai)}</span><span>Jumlah soal: {questions.length}</span></div>
+      <Button className="mt-5" disabled={working || !exam.is_published || questions.length === 0} onClick={() => void startExam()}>{working ? 'Memproses…' : 'Mulai ujian'}</Button>
+    </Card>}
+    {result && !attempt && <Card title="Ujian selesai" description={exam.text || undefined}><p className="font-medium">Status: {result.status === 'menunggu_penilaian' ? 'Menunggu penilaian esai' : 'Selesai'}</p>{!resultHidden && result.status === 'selesai' && <p className="mt-2 text-sm">Nilai: {result.skor}/{result.skor_maks}</p>}{!resultHidden && result.status === 'menunggu_penilaian' && <p className="mt-2 text-sm">Nilai sementara: {result.skor}/{result.skor_maks}</p>}</Card>}
+    {resultHidden && !attempt && <Card title="Ujian selesai"><p className="text-sm text-slate-600">Ujian telah dikumpulkan. Hasil belum dapat dilihat sesuai pengaturan Guru.</p></Card>}
+    {attempt && <>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-950"><span>Mulai {formatExamDate(attempt.mulai_at)} · Batas {formatExamDate(attempt.batas_waktu)}</span>{secondsLeft !== null && <strong className="text-base">Sisa {Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, '0')}</strong>}</div>
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <section className="min-w-0 space-y-4">
+          {currentQuestion ? <Card title={`Soal ${activeIndex + 1} dari ${questions.length}`} description={`${currentQuestion.jenis === 'pilihan_ganda' ? 'Pilihan ganda' : 'Esai'} · ${currentQuestion.bobot} poin`}>
+            <p className="whitespace-pre-wrap text-base leading-7 text-slate-900">{currentQuestion.soal}</p>
+            {currentQuestion.jenis === 'pilihan_ganda' ? <div className="mt-5 space-y-3">{currentQuestion.opsi.map((option: OpsiSoal) => <label className="flex min-h-12 cursor-pointer items-start gap-3 rounded-lg border border-slate-200 p-3 text-sm hover:bg-slate-50" key={option.id}><input checked={answers[currentQuestion.id]?.opsi_soal_id === String(option.id)} className="mt-1" disabled={working} name={`question-${currentQuestion.id}`} onChange={() => updateAnswer(currentQuestion, { opsi_soal_id: String(option.id), jawaban_essay: '' })} type="radio" /><span><strong className="mr-2">{option.label}.</strong>{option.teks}</span></label>)}</div> : <textarea className="mt-5 block min-h-56 w-full rounded-lg border border-slate-300 p-4 text-sm leading-6 disabled:bg-slate-50" disabled={working} onChange={(event) => updateAnswer(currentQuestion, { opsi_soal_id: '', jawaban_essay: event.target.value })} placeholder="Tulis jawaban esai" value={answers[currentQuestion.id]?.jawaban_essay ?? ''} />}
+            <p aria-live="polite" className="mt-4 border-t pt-3 text-xs text-slate-600">Status jawaban: {saveStatus[currentQuestion.id] ?? 'Belum dijawab'}</p>
+          </Card> : <Card title="Belum ada soal"><p className="text-sm text-slate-500">Ujian ini belum memiliki soal.</p></Card>}
+          <div className="flex justify-between gap-3"><Button disabled={working || activeIndex === 0} onClick={() => setActiveIndex((index) => Math.max(0, index - 1))} variant="secondary">Kembali</Button><Button disabled={working || activeIndex >= questions.length - 1} onClick={() => setActiveIndex((index) => Math.min(questions.length - 1, index + 1))}>Selanjutnya</Button></div>
+        </section>
+        <aside className="space-y-4 lg:sticky lg:top-6">
+          <Card title="Navigasi soal" description={`${answeredCount} dari ${questions.length} soal terjawab`}>
+            <div className="grid grid-cols-5 gap-2 sm:grid-cols-6 lg:grid-cols-4">{questions.map((question, index) => { const answered = isAnswered(question, answers[question.id]); return <button aria-current={index === activeIndex ? 'step' : undefined} aria-label={`Soal ${index + 1}${answered ? ', sudah dijawab' : ', belum dijawab'}`} className={`min-h-10 rounded-md border text-sm font-medium ${index === activeIndex ? 'border-blue-700 bg-blue-700 text-white' : answered ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`} key={question.id} onClick={() => setActiveIndex(index)} type="button">{index + 1}</button> })}</div>
+            <div className="mt-4 space-y-2 border-t pt-4"><p className="text-xs text-slate-600">Terjawab: {answeredCount} · Belum dijawab: {unansweredCount}</p>{canShowFinish ? <Button className="w-full bg-blue-700 hover:bg-blue-800" disabled={working} onClick={() => void finishExam()}>{working ? 'Menyimpan dan mengumpulkan…' : 'Kumpulkan ujian'}</Button> : <p className="text-xs leading-5 text-slate-500">Jawab semua soal untuk menampilkan tombol kumpulkan.</p>}</div>
+          </Card>
+        </aside>
+      </div>
+    </>}
+  </div>
+}

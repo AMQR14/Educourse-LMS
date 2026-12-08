@@ -89,3 +89,85 @@ Inventaris ini mencatat file sumber frontend, konfigurasi, dokumentasi, serta st
 ## Folder yang direncanakan, belum dibuat
 
 Folder `src/lib/` dan `src/types/` belum dibuat karena belum ada API client atau tipe data domain yang disepakati. Folder tersebut dapat ditambahkan setelah kontrak API tersedia dan integrasi mulai dikerjakan.
+# Pembaruan struktur FASE 11.1
+
+```text
+frontend/
+├── .env.local                 # URL API lokal, diabaikan Git
+├── .env.local.example         # contoh URL API tanpa secret
+├── src/
+│   ├── app/
+│   │   ├── layout.tsx         # AuthProvider untuk App Router
+│   │   ├── login/page.tsx     # halaman login dengan LoginForm
+│   │   ├── admin/layout.tsx   # pemeriksaan role admin
+│   │   ├── guru/layout.tsx    # pemeriksaan role guru
+│   │   └── siswa/layout.tsx   # pemeriksaan role siswa
+│   ├── components/
+│   │   ├── auth/LoginForm.tsx # request login, loading, dan pesan error
+│   │   ├── auth/RequireRole.tsx # guard client untuk sesi dan role
+│   │   └── layout/Topbar.tsx  # nama akun dan aksi logout
+│   └── lib/
+│       ├── api.ts             # fetch terpusat dan ApiError
+│       └── auth.tsx           # konteks user, role, token, dan sesi
+└── docs/                      # modul, struktur, dan command log
+```
+
+Permintaan login mengirim JSON ke Laravel. Token Bearer berada di `sessionStorage` tab; saat aplikasi dimuat, token diverifikasi melalui `/me`. Logout memanggil `/logout`. Lihat `MODUL-PEMBELAJARAN.md` bagian FASE 11.1 untuk alur lengkap dan pertimbangan keamanan.
+
+# Pembaruan struktur FASE 11.2
+
+```text
+src/
+├── lib/
+│   ├── api.ts                          # fetch JSON + unduh Blob dengan Bearer
+│   └── lms.ts                          # tipe kontrak kelas, materi, tugas, ujian
+├── components/
+│   ├── classes/                        # admin CRUD, kode Guru, join/leave Siswa
+│   ├── materials/MaterialWorkspace.tsx # list/upload/download/delete materi
+│   ├── tasks/TaskWorkspace.tsx         # tugas, submission, grade, download
+│   ├── exams/ExamWorkspace.tsx         # ujian, soal, attempt, hasil, grade essay
+│   └── dashboard/RoleDashboard.tsx     # ringkasan Admin/Guru/Siswa dari API
+└── app/                                # route role memakai layout terproteksi
+```
+
+Tidak dibuat halaman pengguna Admin karena project belum memiliki desain/route. API pengguna dipakai untuk pilihan Guru dan hitungan dashboard. API anggota kelas belum memiliki kontrol pada UI.
+
+## Pembaruan FASE 14 — Sistem Ujian
+
+| File/Folder | Fungsi | Keterangan |
+|---|---|---|
+| `src/components/exams/ExamWorkspace.tsx` | Workspace Ujian Guru/Siswa | CRUD ujian, input banyak soal bertahap, hasil/statistik/ranking Guru, grading esai, autosave attempt dan hasil pribadi Siswa. |
+| `src/app/guru/ujian/page.tsx` | Route `/guru/ujian` | Layout role Guru dan workspace ujian. |
+| `src/app/siswa/ujian/page.tsx` | Route `/siswa/ujian` | Layout role Siswa dan workspace pengerjaan/hasil ujian. |
+| `docs/MODUL-PEMBELAJARAN.md` | Dokumentasi fitur | Menjelaskan kontrak, alur, perhitungan, dan batas API FASE 14. |
+| `docs/COMMAND-LOG.md` | Riwayat verifikasi | Mencatat audit, perintah, dan hasil pemeriksaan FASE 14. |
+
+API soal hanya membuat satu soal per request; frontend mengantrekan draft secara serial dan melaporkan status tiap soal. Tidak ada endpoint statistik atau endpoint daftar siswa yang belum pernah mulai ujian. Lihat dokumentasi modul untuk rinciannya.
+
+### FASE 14.2
+
+| File/Folder | Fungsi | Keterangan |
+|---|---|---|
+| `src/components/classes/TeacherClassList.tsx` | Daftar kelas Guru | Edit nama/deskripsi memakai PUT kelas; aksi dibatasi ke kelas dengan `guru_id` pengguna aktif; kode hanya disalin. |
+| `src/components/exams/ExamWorkspace.tsx` | Workspace Ujian Guru/Siswa | Daftar dan operasi Guru dipertahankan; pengerjaan Siswa menampilkan satu soal per langkah dengan autosave dan navigasi. |
+
+Alur attempt, timer, hasil, ranking dan grading tetap memakai kontrak API yang tersedia. API lokal tidak tersedia untuk uji runtime pada fase ini.
+
+| `src/app/guru/ujian/[id]/soal/page.tsx` | Route `/guru/ujian/{id}/soal` | Halaman khusus Guru untuk pengelolaan soal, memakai layout dan proteksi role Guru. |
+| `src/components/exams/TeacherExamQuestions.tsx` | Pengelolaan soal ujian Guru | Daftar dan form inline soal, aksi simpan draft atau publikasikan/mulai ujian. |
+| `src/components/exams/ExamWorkspace.tsx` | Daftar dan workspace ujian | Membuat draft dengan tombol lanjut kelola soal; baris draft memiliki aksi mulai ujian. |
+
+| `src/app/siswa/ujian/[id]/page.tsx` | Route `/siswa/ujian/{id}` | Halaman detail, mulai/lanjut, pengerjaan, dan hasil ujian Siswa dengan layout role Siswa. |
+| `src/components/exams/StudentExamPage.tsx` | Workspace halaman Ujian Siswa | Layout soal-jawaban kiri, navigasi/status dan kumpul kanan; autosave, countdown, resume, dan finish memakai endpoint yang ada. |
+| `src/lib/lms.ts` | Formatter waktu | `parseLocalDateTime` dan `formatExamDate` menjaga jam lokal jadwal ujian dari pergeseran parsing UTC; formatter timestamp lain tetap tersedia. |
+| `src/components/dashboard/RoleDashboard.tsx` | Jadwal ujian dashboard | Menggunakan formatter jadwal lokal; timestamp tugas tetap diformat umum. |
+| `src/components/exams/ExamWorkspace.tsx` | Jadwal dan attempt Guru | Menggunakan format lokal untuk jadwal dan penghitung batas waktu attempt. |
+| `src/components/exams/StudentExamPage.tsx` | Jadwal dan pengerjaan Siswa | Menampilkan jam jadwal/attempt konsisten dan menghitung countdown dari jam lokal API. |
+| `src/lib/lms.ts` | Formatter dan normalizer jam jadwal | Mem-parse ISO API sebagai komponen jam lokal, memformat jadwal konsisten, dan mengirim waktu lokal tanpa suffix zona saat update publikasi. |
+| `src/lib/lms.ts` dan `src/components/exams/ExamWorkspace.tsx` | Zona waktu jadwal ujian | Nilai datetime-local dikonversi ke ISO UTC untuk API; timestamp API ditampilkan di zona perangkat dan dipertahankan saat publikasi. Record lama perlu disimpan ulang oleh Guru untuk dinormalisasi. |
+| `src/app/guru/ujian/baru/page.tsx` | Route `/guru/ujian/baru` | Form buat ujian Guru dalam halaman penuh. |
+| `src/app/guru/ujian/[id]/page.tsx` | Route detail ujian Guru | Informasi, hasil, statistik/peringkat, jawaban, dan penilaian esai. |
+| `src/app/guru/ujian/[id]/edit/page.tsx` | Route edit ujian Guru | Form edit informasi ujian dalam halaman penuh. |
+| `src/components/exams/TeacherExamFormPage.tsx` | Form ujian Guru | Create draft dan update ujian; navigasi kembali atau lanjut soal. |
+| `src/components/exams/TeacherExamDetailPage.tsx` | Detail ujian Guru | Hasil dan grading memakai API hasil Guru yang ada. |
+| `src/components/exams/ExamWorkspace.tsx` | Daftar ujian | Aksi buat/detail/edit menavigasi ke halaman; daftar Siswa menampilkan status pengerjaan dari hasil milik sendiri. |

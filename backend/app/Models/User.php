@@ -7,11 +7,13 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
-#[Fillable(['nama', 'email', 'password', 'kelas', 'nis', 'nik', 'role'])]
+#[Fillable(['nama', 'email', 'password', 'nis', 'nik', 'role'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -31,8 +33,29 @@ class User extends Authenticatable
         ];
     }
 
-    public function kelas()
+    // Kelas yang diikuti (lewat tabel kelas_user)
+    public function kelas(): BelongsToMany
     {
-        return $this->belongsToMany(Kelas::class, 'kelas_users', 'user_id', 'kelas_id');
+        return $this->belongsToMany(Kelas::class, 'kelas_user', 'user_id', 'kelas_id')
+            ->withPivot('role')
+            ->withTimestamps();
+    }
+
+    // Kelas yang diampu (untuk guru)
+    public function kelasDiampu(): HasMany
+    {
+        return $this->hasMany(Kelas::class, 'guru_id');
+    }
+
+    // Tugas yang dibuat (untuk guru)
+    public function tugas(): HasMany
+    {
+        return $this->hasMany(Tugas::class);
+    }
+
+    // Pengumpulan tugas (untuk siswa)
+    public function pengumpulan(): HasMany
+    {
+        return $this->hasMany(PengumpulanTugas::class);
     }
 }

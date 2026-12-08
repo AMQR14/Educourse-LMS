@@ -17,7 +17,7 @@ export default function TeacherClassesPage() {
     <DashboardLayout navigationItems={navigationItems} pageTitle="Kelas Guru">
       <div className="mx-auto max-w-5xl">
         <p className="mb-5 text-sm leading-6 text-slate-600">
-          Kelas yang diampu Guru akan ditampilkan di halaman ini. Data belum terhubung ke aplikasi.
+          Kelas dan kode kelas berasal langsung dari API Laravel.
         </p>
 
         <TeacherClassList />

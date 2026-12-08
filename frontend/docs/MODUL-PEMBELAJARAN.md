@@ -727,4 +727,167 @@ API Laravel belum tersedia, sehingga tombol Login tetap nonaktif. Form tidak men
 Hasil lint, build, route, dan pencarian tautan setelah revisi dicatat pada `COMMAND-LOG.md`. Pemeriksaan visual browser belum dilakukan.
 
 ### Hasil yang diharapkan
+Pada akhir revisi FASE 10, UI publik hanya menyediakan Login dan belum mengirim request autentikasi; integrasi API dimulai pada FASE 11.1.
+
+## FASE 11.1 — Konfigurasi API dan autentikasi
+
+### Konfigurasi komunikasi
+
+Frontend membaca alamat API dari `NEXT_PUBLIC_API_URL`. Nilai lokal saat ini berada di `.env.local` dan menunjuk ke `http://127.0.0.1:8000/api`; file tersebut diabaikan Git. `.env.local.example` memberi contoh konfigurasi tanpa kredensial. Nilai `NEXT_PUBLIC_*` masuk ke bundle browser, sehingga hanya cocok untuk alamat server yang memang boleh diketahui publik, bukan secret.
+
+`src/lib/api.ts` menjadi pintu request terpusat. Fungsi `apiRequest<T>` menambahkan `Accept: application/json`, mengubah body biasa menjadi JSON, mempertahankan `FormData` untuk upload mendatang, menambahkan Bearer token pada request terautentikasi, membaca JSON response, dan mengubah kegagalan HTTP menjadi `ApiError` yang membawa status serta errors validasi. Status `401` membersihkan token dan memberi tahu konteks sesi; status lain, termasuk `403`, `404`, `409`, dan `422`, tersedia pada error agar UI dapat menampilkan pesan yang sesuai.
+
+### Login dan sesi
+
+Kontrak login adalah `POST /login` dengan `{ email, password }`. API mengembalikan `{ message, user, token }`. Form `LoginForm` memvalidasi input, menonaktifkan tombol selama request, dan menampilkan pesan kegagalan; `422` ditampilkan sebagai pesan kredensial yang tidak cocok. Password hanya dipakai untuk request dan tidak disimpan.
+
+Token Bearer disimpan di `sessionStorage` per tab karena Laravel mengembalikannya di JSON dan dokumentasi tidak menjelaskan cookie HttpOnly. Ini bertahan saat halaman dimuat ulang pada tab yang sama dan dihapus saat tab ditutup. JavaScript pada halaman tetap dapat membaca token, jadi XSS tetap dapat membahayakannya; backend belum menyediakan alur cookie HttpOnly yang dapat digunakan frontend tanpa perubahan backend.
+
+`AuthProvider` di layout root mengelola status, user, role, validasi sesi, dan logout. Saat tab dimuat, token yang ada diverifikasi melalui `GET /me` (response berupa objek user langsung). Role diarahkan dari data backend: `admin` ke `/admin`, `guru` ke `/guru`, dan `siswa` ke `/siswa`. `POST /logout` mencabut token; token lokal baru dibersihkan setelah request berhasil, sedangkan `401` menghapus sesi yang sudah tidak berlaku.
+
+Layout role (`src/app/admin/layout.tsx`, `guru/layout.tsx`, dan `siswa/layout.tsx`) memakai `RequireRole` untuk membatasi route dashboard dan semua halaman anaknya. Pengguna tanpa sesi menuju `/login`, role lain diarahkan ke dashboard rolenya, dan role tak dikenal ditolak dengan pesan. Proteksi browser ini hanya lapisan UI; otorisasi Laravel tetap wajib.
+
+### File FASE 11.1
+
+- `.env.local`, `.env.local.example`: URL API lokal dan contoh konfigurasi.
+- `src/lib/api.ts`: base URL, request/response JSON, Bearer token, dan error HTTP.
+- `src/lib/auth.tsx`: konteks autentikasi, pemulihan sesi `/me`, login, dan logout.
+- `src/components/auth/LoginForm.tsx`: form login aktif dengan state loading/error.
+- `src/components/auth/RequireRole.tsx`: status sesi dan pembatas role untuk dashboard.
+- `src/app/layout.tsx`: memasang `AuthProvider` di seluruh App Router.
+- `src/app/login/page.tsx` dan `src/components/auth/AuthNotice.tsx`: menampilkan form aktif dan keterangan akun Admin.
+- `src/app/{admin,guru,siswa}/layout.tsx`: menerapkan pemeriksaan role pada seluruh route di area masing-masing.
+- `src/components/layout/Topbar.tsx`: identitas user dan tombol logout.
+- Tiga dokumen pembelajaran: catatan pelajaran, struktur, dan log command FASE 11.1.
+
+### Endpoint dan hasil pemeriksaan
+
+Endpoint yang dipakai: `POST /api/login`, `GET /api/me`, dan `POST /api/logout`. Server Laravel lokal merespons root `200`; `/api/me` tanpa token merespons `401`, sesuai kontrak. Login berhasil/gagal dengan akun nyata dan logout belum diuji karena akun uji tidak tersedia. Build, lint, TypeScript, dan HTTP smoke check Welcome/Login/dashboard dicatat di `COMMAND-LOG.md`.
+
+Kelas, materi, tugas, dan ujian belum diintegrasikan pada fase ini.
+
+## FASE 11.2 — Integrasi fitur Laravel
+
+### Cara kerja umum
+
+Semua halaman client mengambil data melalui `apiRequest<T>` dari `src/lib/api.ts`. URL API tetap berasal dari `NEXT_PUBLIC_API_URL`; Bearer token diambil dari sistem sesi FASE 11.1. Error HTTP membawa status, `message`, dan `errors`, sehingga halaman menampilkan kegagalan tanpa menganggap operasi berhasil. `apiDownload` memakai Bearer token, membaca file sebagai `Blob`, mengambil nama file dari `Content-Disposition` bila tersedia, lalu memulai unduhan browser.
+
+Tipe response berada di `src/lib/lms.ts`; nama properti mengikuti response API (`nama`, `kode`, `judul`, `tenggat`, `nilai_maks`, `soal`, dan seterusnya). Semua halaman fitur menampilkan loading, empty state, dan error state. Form menonaktifkan submit selama request berjalan.
+
+### Kelas dan materi
+
+- Admin memuat `GET /kelas` serta `GET /kelas/{kelasId}` untuk relasi Guru, dan `GET /users?role=guru&per_page=100` untuk pilihan Guru. Form memakai `POST /kelas`, `PUT /kelas/{kelasId}`, dan `PUT /kelas/{kelasId}/guru`; arsip memakai `DELETE /kelas/{kelasId}`. Kode kelas selalu ditampilkan dari response backend.
+- Guru memuat `GET /kelas`, melihat kode asli, dan menyalinnya. UI Guru tidak memberi aksi mengubah kode atau kelas.
+- Siswa memuat `GET /kelas` dan detail kelas untuk nama Guru; `POST /kelas/join` mengirim `kode_kelas`, sedangkan `DELETE /kelas/{kelasId}/leave` dipakai untuk keluar. Error `404` dan `422` ditampilkan.
+- `MaterialWorkspace` memuat kelas lalu `GET /kelas/{kelasId}/uploads`. Guru mengirim `judul`, `text` opsional, dan `file` multipart ke `POST /kelas/{kelasId}/uploads`, dapat menghapus lewat `DELETE /uploads/{uploadId}`, dan Guru/Siswa mengunduh bytes dari `GET /uploads/{uploadId}/download`.
+
+### Tugas
+
+`TaskWorkspace` memuat `GET /kelas` dan `GET /kelas/{kelasId}/tugas`. Guru dapat membuat dengan `POST /kelas/{kelasId}/tugas` (multipart bila mengirim file), melihat `GET /tugas/{tugasId}`, mengubah `PUT /kelas/{kelasId}/tugas/{tugasId}`, menghapus dengan `DELETE` pada route yang sama, dan mengambil pengumpulan melalui `GET /tugas/{tugasId}/submissions`. Nilai/catatan memakai `PUT /tugas/{tugasId}/submissions/{pengumpulanId}/grade`.
+
+Siswa melihat pengumpulan sendiri lewat `GET /tugas/{tugasId}/submission`, mengirim jawaban/file ke `POST /tugas/{tugasId}/submit`, serta melihat nilai/catatan pada response. Lampiran tugas dan pengumpulan diunduh melalui `/tugas/{tugasId}/download` dan `/pengumpulan/{pengumpulanId}/download`. Form API memakai `deskripsi` dan `deadline`; response memakai `text` dan `tenggat`.
+
+### Ujian
+
+`ExamWorkspace` memuat `GET /kelas/{kelasId}/ujian`; API hanya memberi ujian terbit kepada Siswa. Guru membuat, mengubah, dan menghapus melalui `POST /kelas/{kelasId}/ujian`, `PUT /ujian/{ujianId}`, dan `DELETE /ujian/{ujianId}`. Detail/soal berasal dari `GET /ujian/{ujianId}`. Form pilihan ganda membatasi 2–5 opsi dan satu jawaban benar; endpoint soal memakai `POST /ujian/{ujianId}/soal`, `PUT /ujian/{ujianId}/soal/{soalId}`, dan `DELETE` pada route soal.
+
+Guru mengambil hasil melalui `GET /ujian/{ujianId}/hasil` dan menilai essay melalui `PUT /ujian/{ujianId}/hasil/{hasilId}/soal/{soalId}/grade`. Siswa mengambil hasil sendiri melalui `GET /ujian/{ujianId}/hasil-saya`, memulai/melanjutkan dengan `POST /ujian/{ujianId}/start`, menyimpan tiap jawaban melalui `PUT /ujian/{ujianId}/jawaban/{soalId}`, lalu mengumpulkan dengan `POST /ujian/{ujianId}/finish`. Waktu, status, attempt, nilai objektif, dan visibilitas hasil tetap diputuskan backend.
+
+### Dashboard dan batas UI Admin
+
+Dashboard Admin memakai `GET /admin/ping`, `GET /kelas`, dan `GET /users?per_page=1` (jumlah berasal dari `meta.total`). Dashboard Guru menggabungkan kelas, tugas, dan submission yang belum dinilai. Dashboard Siswa menggabungkan kelas, tugas/status submission, dan ujian terbit.
+
+API pengelolaan user Admin tersedia, tetapi project belum memiliki halaman pengelolaan pengguna—tautan Sidebar masih disabled. Fase ini tidak membuat halaman baru tanpa desain yang ada. Endpoint anggota kelas (`GET /kelas/{kelasId}/anggota`, `DELETE /kelas/{kelasId}/anggota/{userId}`) juga belum memiliki kontrol UI. Akun Siswa tetap dibuat Admin melalui API; tidak ada pendaftaran mandiri.
+
+### File utama FASE 11.2
+
+- `src/lib/api.ts`: unduh file sebagai Blob dengan Bearer token.
+- `src/lib/lms.ts`: tipe kelas, user, materi, tugas, submission, soal, ujian, dan hasil.
+- `src/components/classes/*`: daftar dan aksi kelas sesuai role.
+- `src/components/materials/MaterialWorkspace.tsx`: daftar, upload, unduh, dan hapus materi.
+- `src/components/tasks/TaskWorkspace.tsx`: detail/CRUD tugas, submission, unduh, dan penilaian.
+- `src/components/exams/ExamWorkspace.tsx`: ujian, soal, attempt/jawaban, hasil, dan penilaian essay.
+- `src/components/dashboard/RoleDashboard.tsx`: ringkasan dinamis tiga role.
+- Halaman `/admin`, `/admin/kelas`, `/guru`, `/guru/kelas`, `/guru/materi`, `/guru/tugas`, `/guru/ujian`, `/siswa`, `/siswa/kelas`, `/siswa/materi`, `/siswa/tugas`, `/siswa/ujian` memakai komponen integrasi ini.
+
+### Hasil pengujian dan keterbatasan
+
+ESLint dan `tsc --noEmit --incremental false` lulus. Build standar pada `.next` tetap terhalang EPERM, tetapi build pada `distDir` sementara berhasil dan semua 14 route merespons HTTP 200. Output sementara dibersihkan; perubahan otomatis Next pada `tsconfig.json` dan `next-env.d.ts` dikembalikan.
+
+Saat pemeriksaan akhir, Laravel `http://127.0.0.1:8000` tidak dapat dijangkau. Karena itu login, CORS browser, role, CRUD, upload/download, dan alur ujian belum dapat diuji end-to-end. Jalankan pengujian ulang dengan akun uji per role ketika backend hidup; jangan menganggap kredensial contoh dokumentasi sebagai akun nyata.
 Pengunjung memakai halaman Welcome untuk menuju Login. Admin membuat akun Siswa; autentikasi tetap menunggu API Laravel.
+
+## FASE 14 — Penyempurnaan Sistem Ujian
+
+### Fitur Guru
+
+- `/guru/ujian` memuat ujian hanya dari kelas yang dikembalikan `GET /kelas` untuk Guru aktif. Pencarian dan filter Draft/Dipublikasikan berjalan pada data API. Status publikasi memakai `is_published`; status waktu/penyelesaian tidak direkayasa di frontend.
+- Ujian dibuat melalui `POST /kelas/{kelasId}/ujian`, diperbarui melalui `PUT /ujian/{ujianId}`, dan dihapus melalui `DELETE /ujian/{ujianId}`. Field jadwal, durasi, acak soal, visibilitas hasil, dan publikasi mengikuti kontrak. Publikasi meminta konfirmasi dan alur pembuatan dimulai sebagai draft.
+- Detail menampilkan soal, jadwal, durasi, kunci yang memang diberikan pada response Guru, jawaban siswa, status attempt, dan kontrol nilai esai. Perubahan ujian/soal dinonaktifkan setelah hasil peserta tersedia; backend tetap menjadi otoritas akhir.
+- Hasil peserta berasal dari `GET /ujian/{ujianId}/hasil`; daftar anggota berasal dari `GET /kelas/{kelasId}/anggota`. Hitungan belum mulai membandingkan anggota kelas aktif dengan peserta yang punya hasil.
+- Statistik dan ranking dihitung dari response hasil. Hanya `status=selesai` masuk rata-rata, nilai tertinggi/terendah, dan ranking. `menunggu_penilaian` dihitung terpisah. Ranking memakai skor akhir menurun; skor sama berbagi peringkat. Jawaban pilihan ganda dan esai ditampilkan sesuai data yang dikembalikan backend.
+- Penilaian esai memakai `PUT /ujian/{ujianId}/hasil/{hasilId}/soal/{soalId}/grade`; input frontend membatasi skor sampai bobot soal dan API tetap memvalidasi.
+
+### Input Banyak Soal
+
+Workspace soal menampung beberapa draft pilihan ganda/esai dalam satu dialog/halaman, menyediakan navigasi, indikator validasi, tambah opsi 2–5, kunci tunggal, duplikasi, hapus dengan konfirmasi, dan pengurutan. Draft dikirim satu per satu ke `POST /ujian/{ujianId}/soal`, karena API tidak menyediakan endpoint batch. Progres dipantau per request. Setelah response sukses, soal tersebut dikeluarkan dari antrean draft. Penolakan HTTP menyisakan draft yang ditolak. Jika koneksi terputus dan status request tidak dapat dipastikan, soal terkait dan request berikutnya ditahan untuk pemeriksaan manual agar tidak otomatis dikirim ulang. Endpoint `PUT /ujian/{ujianId}/soal/{soalId}` mendukung perubahan `urutan` soal tersimpan selama belum ada attempt.
+
+### Fitur Siswa dan Penyimpanan
+
+- `/siswa/ujian` hanya menerima ujian terbit melalui `GET /kelas/{kelasId}/ujian`. Detail, pilihan, dan jawaban berasal dari API; response siswa menyembunyikan kunci.
+- `POST /ujian/{ujianId}/start` membuat atau melanjutkan attempt dan mengembalikan `hasil_id`, `mulai_at`, serta `batas_waktu`. Attempt aktif diperiksa dari `GET /ujian/{ujianId}/hasil-saya` saat halaman detail dibuka, lalu endpoint start dipanggil untuk melanjutkannya.
+- Pilihan ganda dan esai di-autosave dengan debounce melalui `PUT /ujian/{ujianId}/jawaban/{soalId}`. Status per soal ditampilkan. Sebelum kumpul, jawaban terisi dikirim ulang berurutan dan pengumpulan dihentikan jika penyimpanan gagal. Timer menghitung mundur dari `batas_waktu` response; backend tetap menentukan apakah jawaban/finish diterima.
+- `POST /ujian/{ujianId}/finish` menyelesaikan attempt. Hasil pribadi dimuat dari `GET /ujian/{ujianId}/hasil-saya`; hasil tersembunyi `403`, esai menunggu penilaian, dan detail jawaban/feedback mengikuti response backend. Jawaban siswa lain tidak dimuat ke route Siswa.
+
+### Batas API
+
+Tidak ada endpoint batch soal maupun endpoint statistik/ranking khusus. API hasil Guru mengembalikan attempt yang sudah dibuat, bukan manifest peserta dan status siswa yang belum pernah membuka ujian; hitungan belum mulai memakai anggota kelas saat ini, sehingga anggota yang sudah keluar tidak termasuk. API start memberikan batas waktu server, tetapi tidak menyediakan waktu server untuk mengoreksi jam lokal perangkat; countdown hanya indikator dan keputusan batas waktu tetap di Laravel. Laravel merespons `401` pada pemeriksaan endpoint tanpa token, sesuai kontrak; alur akun Guru/Siswa serta perubahan data nyata belum diuji end-to-end karena kredensial pengujian tidak tersedia.
+
+### File FASE 14
+
+- Diubah: `src/components/exams/ExamWorkspace.tsx` (workspace multi-soal, statistik/ranking, grading, filter daftar, autosave dan navigasi attempt).
+- Diubah: `src/app/guru/ujian/page.tsx` dan `src/app/siswa/ujian/page.tsx` (keterangan alur dan halaman role tetap memakai layout terlindungi yang ada).
+- Diubah: dokumen `MODUL-PEMBELAJARAN.md`, `STRUKTUR-PROJECT.md`, dan `COMMAND-LOG.md`.
+
+Verifikasi lanjutan FASE 14 lulus untuk ESLint, TypeScript, dan build produksi Next.js pada `distDir` sementara. Build melaporkan kedua route ujian. Pengujian CRUD dan attempt dengan akun Guru/Siswa berstatus **BELUM DIUJI**; API tanpa token memberi `401` dan tidak ada data ujian yang dibuat atau diubah selama pemeriksaan.
+
+### FASE 14.2 — Penyempurnaan alur Ujian dan edit kelas
+
+- Guru: daftar tetap menyediakan pencarian/filter dan aksi terpisah untuk detail, edit, dan hapus. Proses ujian yang telah ada dipertahankan: informasi ujian disimpan dahulu, soal dikelola di workspace terpisah, lalu publikasi diatur melalui edit ujian.
+- Guru: soal disimpan satu per request secara serial sesuai API; navigasi draft, validasi kelengkapan, status simpan, pengurutan dan konfirmasi hapus dipertahankan. Ringkasan statistik/ranking tetap memakai respons backend; hasil peserta dan penilaian esai berada pada bagian terpisah.
+- Siswa: daftar hanya memakai ujian terbit yang dikirim API. Detail memuat ringkasan ujian dan memakai satu aksi mulai/lanjut. Attempt aktif diidentifikasi dari hasil pribadi lalu dipulihkan lewat endpoint start (resume API).
+- Siswa: selama pengerjaan, satu soal tampil sebagai fokus utama; navigasi nomor, status jawaban, autosave, timer dan tombol sebelumnya/selanjutnya disediakan. Sebelum finish, konfirmasi menghitung jawaban terisi; jawaban yang terisi dikirim ulang secara berurutan dan finish dibatalkan bila simpan gagal. Visibilitas hasil tetap mengikuti respons API.
+- Kelas Guru: `PUT /api/kelas/{kelasId}` menerima `nama` dan `deskripsi` untuk Admin maupun Guru pengampu menurut bagian endpoint pada `backend/API_REFERENCE.md`. UI hanya mengizinkan edit pada kelas dari daftar `/api/kelas` yang `guru_id`-nya sama dengan pengguna aktif. Request hanya berisi nama/deskripsi; kode kelas hanya ditampilkan/disalin.
+- Validasi nama kelas mensyaratkan nilai tidak kosong. Batas panjang tidak dipaksakan karena kontrak API tidak menetapkannya.
+
+Verifikasi fase: ESLint, TypeScript, dan build Next.js 16 lulus. Build dilakukan di `distDir` sementara terpisah; konfigurasi build dipulihkan dan output sementara fase ini dibuang tanpa menyentuh `.next` yang telah ada. API Laravel tidak dapat dihubungi pada `127.0.0.1:8000`; alur edit kelas dan ujian dengan akun nyata **BELUM DIUJI**.
+
+### Revisi alur pembuatan ujian Guru
+
+Pembuatan ujian baru selalu membuat draft terlebih dahulu; pilihan centang publikasi tidak ditampilkan pada form ujian baru. Tombol form adalah **Simpan draft** dan **Tambahkan soal**. Opsi kedua membuat draft lewat `POST /api/kelas/{kelasId}/ujian`, lalu berpindah ke route halaman `/guru/ujian/{id}/soal`.
+
+Halaman soal bukan popup. Guru dapat menambah, mengedit, menghapus dengan konfirmasi, serta mengubah urutan soal; tiap perubahan soal dikirim per request sesuai API. Tombol **Simpan sebagai draft** kembali ke daftar ujian. Tombol **Mulai ujian** memerlukan minimal satu soal, meminta konfirmasi, lalu mengirim `PUT /api/ujian/{ujianId}` dengan pengaturan ujian yang ada dan `is_published: true`. Tombol **Mulai ujian** juga tersedia pada baris draft di `/guru/ujian`; draft tanpa soal akan ditolak oleh validasi frontend. Siswa baru menerima ujian setelah publikasi backend berhasil.
+
+Route halaman soal dilindungi layout role Guru yang sama. API Laravel tidak tersedia untuk mencoba publikasi nyata selama pemeriksaan.
+
+### Halaman pengerjaan Ujian Siswa
+
+Dari daftar Ujian, Siswa membuka halaman `/siswa/ujian/{id}`. Detail ujian dan aksi Mulai tampil di halaman; attempt aktif dilanjutkan melalui `POST /api/ujian/{ujianId}/start`. Saat attempt berlangsung, layout dua kolom menampilkan soal, pilihan/jawaban dan navigasi Kembali/Selanjutnya di kiri; ringkasan jumlah terjawab, nomor soal, serta kumpul berada di panel kanan. Tombol biru **Kumpulkan ujian** tampil bila hanya ada satu soal atau semua soal sudah dijawab. Konfirmasi menyebut jumlah jawaban; jawaban terisi disimpan dahulu dan submit tidak dilanjutkan jika salah satu penyimpanan gagal. Autosave jawaban tetap memakai PUT per soal. Hasil hanya menampilkan status dan nilai yang dikembalikan endpoint milik Siswa; respons 403 diperlakukan sebagai hasil tersembunyi.
+
+### Koreksi zona waktu jadwal ujian
+
+Nilai dari `datetime-local` diperlakukan sebagai jam lokal yang diinput, meskipun API menserialisasikannya sebagai ISO dengan akhiran zona. Untuk jadwal ujian, frontend mempertahankan komponen tahun/bulan/tanggal/jam dan tidak mengonversi jam itu sebagai UTC. Perbaikan berlaku pada waktu mulai/selesai di daftar dan detail ujian, ringkasan siswa, dashboard, serta waktu mulai/batas attempt dan countdown. Formatter waktu tugas/pengumpulan tetap menggunakan perilaku timestamp umum. Form edit tetap mengisi `datetime-local` dari komponen waktu yang tersimpan.
+
+Waktu ujian tetap dikirim ke endpoint sebagai komponen waktu lokal tanpa suffix zona saat aksi publikasi memperbarui ujian. Ini mencegah `Z` dari serialisasi response ikut menggeser jadwal pada request PUT.
+
+### Perbaikan ujian yang ditolak sebagai “Ujian belum dimulai”
+
+Penyebabnya adalah batas zona waktu di request jadwal. `datetime-local` memberi waktu lokal tanpa zona; request sebelumnya mengirim nilai itu tanpa offset, sedangkan Laravel dapat membandingkannya sebagai UTC. Saat publikasi, melepas `Z` dari response juga dapat membuat jadwal terbaca berbeda oleh server. Frontend kini mengonversi waktu lokal menjadi ISO UTC saat create/update, membaca timestamp API berzona sebagai instant untuk ditampilkan lokal, dan mengirim timestamp response tetap berzona saat publikasi.
+
+Ujian yang sudah disimpan dengan alur frontend lama tidak otomatis berubah karena frontend tidak dapat mengoreksi data lama tanpa request update. Untuk ujian yang sudah terlanjur dipublikasikan tetapi ditolak sebagai belum dimulai, buka **Edit** di halaman Guru, masukkan kembali waktu mulai/selesai sesuai zona waktu perangkat, lalu simpan. Setelah itu backend menerima waktu absolut yang benar. Perbaikan baru ini tidak mengubah jadwal record lama dengan sendirinya.
+
+### Halaman Guru Ujian dan status pengerjaan Siswa
+
+Aksi buat, detail, dan edit ujian Guru kini membuka halaman App Router: `/guru/ujian/baru`, `/guru/ujian/{id}`, dan `/guru/ujian/{id}/edit`. Halaman detail memuat informasi ujian, ringkasan/statistik, peringkat, jawaban peserta dan penilaian esai dari endpoint yang sama. Pengelolaan soal tetap di `/guru/ujian/{id}/soal`.
+
+Daftar ujian Siswa meminta `/api/ujian/{id}/hasil-saya` untuk tiap ujian yang diberikan API. Response berisi hasil/attempt berarti **Sudah dikerja** (hijau); response `null` berarti **Belum dikerja** (merah). Respons 403, sesuai perilaku hasil tersembunyi untuk ujian selesai, ditandai sebagai sudah dikerjakan tanpa membuka nilai. Kegagalan lain menghasilkan status netral “Status tidak tersedia” agar UI tidak menebak.

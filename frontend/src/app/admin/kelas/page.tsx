@@ -2,10 +2,10 @@ import DashboardLayout from '@/components/layout/DashboardLayout'
 import type { SidebarItem } from '@/components/layout/Sidebar'
 import AdminClassManager from '@/components/classes/AdminClassManager'
 
-// Menu Kelas aktif untuk admin; menu lain hanya aktif jika halamannya tersedia.
+// Menu Admin mengarah ke halaman yang sudah tersedia.
 const navigationItems: SidebarItem[] = [
   { label: 'Ringkasan', icon: 'dashboard', href: '/admin' },
-  { label: 'Pengguna', icon: 'users', disabled: true, statusLabel: 'Menyusul' },
+  { label: 'Pengguna', icon: 'users', href: '/admin/pengguna' },
   { label: 'Kelas', icon: 'classes', href: '/admin/kelas' },
 ]
 
@@ -15,7 +15,7 @@ export default function AdminClassesPage() {
     <DashboardLayout navigationItems={navigationItems} pageTitle="Kelas Admin">
       <div className="mx-auto max-w-5xl">
         <p className="mb-5 text-sm leading-6 text-slate-600">
-          Daftar kelas untuk pemantauan Admin. Data kelas belum terhubung ke aplikasi.
+          Admin dapat membuat kelas, menugaskan Guru, dan melihat kode kelas yang dibuat backend.
         </p>
 
         <AdminClassManager />
