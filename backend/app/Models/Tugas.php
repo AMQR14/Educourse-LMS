@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Tugas extends Model
@@ -33,5 +34,10 @@ class Tugas extends Model
     public function pengumpulan(): HasMany
     {
         return $this->hasMany(PengumpulanTugas::class);
+    }
+
+    public function pengumpulanSaya(): HasOne
+    {
+        return $this->hasOne(PengumpulanTugas::class);
     }
 }

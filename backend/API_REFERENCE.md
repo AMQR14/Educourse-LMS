@@ -120,7 +120,7 @@ Request: `nama` (required), `guru_id` (required; must identify an unassigned tea
 
 ### `PUT /api/kelas/{kelasId}` — admin or assigned teacher
 
-Admin and Teachers can change the `nama` and `deskripsi`
+Admins can change `nama` and `deskripsi`. The assigned teacher can change `nama` only; teachers cannot change the description.
 
 `200`: `{"message":"Kelas berhasil diperbarui.","data":<class>}`
 
@@ -158,7 +158,7 @@ Class assignment endpoints accept class teacher requests and class-member studen
 
 ### `GET /api/kelas/{kelasId}/tugas` — class teacher/member
 
-`200`: `{"message":"Berhasil mengambil daftar tugas.","data":[<assignment>, ...]}`
+`200`: `{"message":"Berhasil mengambil daftar tugas.","data":[<assignment>, ...]}`. For students, each assignment includes `pengumpulan_saya` with the student's submission or `null`.
 
 ### `POST /api/kelas/{kelasId}/tugas` — owning teacher
 
@@ -234,7 +234,7 @@ Downloads the student's submitted attachment.
 
 ### `GET /api/kelas/{kelasId}/ujian` — class teacher/member
 
-`200`: `{"message":"Berhasil mengambil daftar ujian.","data":[<exam>, ...]}`. Students only receive published exams.
+`200`: `{"message":"Berhasil mengambil daftar ujian.","data":[<exam>, ...]}`. Students only receive published exams and each exam includes `hasil_saya` with their attempt or `null`.
 
 ### `POST /api/kelas/{kelasId}/ujian` — owning teacher
 

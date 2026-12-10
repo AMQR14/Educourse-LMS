@@ -24,7 +24,11 @@ class TugasController extends Controller
             return response()->json(['message' => 'Anda tidak punya akses ke kelas ini.'], 403);
         }
 
-        $tugas = Tugas::where('kelas_id', $kelas->id)->latest()->get();
+        $query = Tugas::where('kelas_id', $kelas->id)->latest();
+        if ($user->role === 'siswa') {
+            $query->with(['pengumpulanSaya' => fn ($relation) => $relation->where('user_id', $user->id)]);
+        }
+        $tugas = $query->get();
 
         return response()->json([
             'message' => 'Berhasil mengambil daftar tugas.',

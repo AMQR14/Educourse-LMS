@@ -1,6 +1,0 @@
-{
-  "/admin/page": "app/admin/page.js",
-  "/guru/page": "app/guru/page.js",
-  "/page": "app/page.js",
-  "/siswa/page": "app/siswa/page.js"
-}

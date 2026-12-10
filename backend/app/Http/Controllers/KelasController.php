@@ -89,6 +89,10 @@ class KelasController extends Controller
             return response()->json(['message' => 'Anda bukan guru pengampu kelas ini.'], 403);
         }
 
+        if ($user->role === 'guru' && $request->exists('deskripsi')) {
+            return response()->json(['message' => 'Guru tidak dapat mengubah deskripsi kelas.'], 403);
+        }
+
         $data = $request->validate([
             'nama' => ['sometimes', 'required', 'string', 'max:255'],
             'deskripsi' => ['sometimes', 'nullable', 'string', 'max:255'],

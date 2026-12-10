@@ -28,7 +28,9 @@ class UjianController extends Controller
 
         $query = Ujian::where('kelas_id', $kelas->id)->latest();
         if ($isSiswa) {
-            $query->where('is_published', true);
+            $query
+                ->where('is_published', true)
+                ->with(['hasilSaya' => fn ($relation) => $relation->where('user_id', $user->id)]);
         }
 
         return response()->json([

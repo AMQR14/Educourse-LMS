@@ -37,6 +37,10 @@ class UjianTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.skor', '5.00')
             ->assertJsonPath('data.status', 'selesai');
+
+        $this->getJson("/api/kelas/{$ujian->kelas_id}/ujian")
+            ->assertOk()
+            ->assertJsonPath('data.0.hasil_saya.status', 'selesai');
     }
 
     public function test_student_cannot_start_an_unpublished_exam(): void

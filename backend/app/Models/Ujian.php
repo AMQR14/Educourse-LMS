@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Ujian extends Model
@@ -38,5 +39,10 @@ class Ujian extends Model
     public function hasil(): HasMany
     {
         return $this->hasMany(HasilUjian::class, 'ujian_id');
+    }
+
+    public function hasilSaya(): HasOne
+    {
+        return $this->hasOne(HasilUjian::class, 'ujian_id');
     }
 }
