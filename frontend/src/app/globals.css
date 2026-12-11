@@ -1,19 +1,110 @@
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
 :root {
   color-scheme: light;
-  background: #f8fafc;
-  color: #172033;
+  --primary: #0B8E98;
+  --primary-hover: #087882;
+  --primary-deep: #065B63;
+  --primary-soft: #D7ECEE;
+  --accent: #E6B800;
+  --accent-soft: #FFF1B8;
+  --brown: #5A1A08;
+  --bg: #EAF2F2;
+  --surface: #F6FAFA;
+  --surface-2: #EDF4F4;
+  --border: #CFDDDE;
+  --text: #1F3335;
+  --muted: #5B7173;
+  --sidebar-subtext: #CFE8EA;
+  --danger: #B3261E;
+  --danger-soft: #FCE8E6;
+  --success: #1F7A4D;
+  --success-soft: #E2F2E9;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-full: 999px;
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, .06);
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Nunito', 'Trebuchet MS', sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
 
-* {
-  box-sizing: border-box;
+@theme inline {
+  --font-sans: 'Nunito', 'Trebuchet MS', sans-serif;
+  --color-blue-50: var(--primary-soft);
+  --color-blue-100: var(--primary-soft);
+  --color-blue-200: var(--primary-soft);
+  --color-blue-300: var(--primary);
+  --color-blue-400: var(--primary);
+  --color-blue-500: var(--primary);
+  --color-blue-600: var(--primary-hover);
+  --color-blue-700: var(--primary);
+  --color-blue-800: var(--primary-hover);
+  --color-blue-900: var(--primary-deep);
+  --color-blue-950: var(--primary-deep);
+  --color-slate-50: var(--bg);
+  --color-slate-100: var(--surface-2);
+  --color-slate-200: var(--border);
+  --color-slate-300: var(--border);
+  --color-slate-400: var(--muted);
+  --color-slate-500: var(--muted);
+  --color-slate-600: var(--muted);
+  --color-slate-700: var(--text);
+  --color-slate-800: var(--text);
+  --color-slate-900: var(--text);
+  --color-slate-950: var(--text);
+  --color-white: var(--surface);
+  --color-black: var(--primary-deep);
+  --color-red-50: var(--danger-soft);
+  --color-red-100: var(--danger-soft);
+  --color-red-200: var(--danger-soft);
+  --color-red-700: var(--danger);
+  --color-red-800: var(--danger);
+  --color-red-900: var(--danger);
+  --color-emerald-50: var(--success-soft);
+  --color-emerald-100: var(--success-soft);
+  --color-emerald-200: var(--success-soft);
+  --color-emerald-300: var(--success);
+  --color-emerald-700: var(--success);
+  --color-emerald-800: var(--success);
+  --color-emerald-900: var(--success);
+  --color-amber-50: var(--accent-soft);
+  --color-amber-100: var(--accent-soft);
+  --color-amber-200: var(--accent);
+  --color-amber-400: var(--accent);
+  --color-amber-500: var(--accent);
+  --color-amber-700: var(--brown);
+  --color-amber-800: var(--brown);
+  --color-amber-900: var(--brown);
+  --color-teal-950: var(--primary-deep);
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 20px;
+  --radius-2xl: 20px;
+  --radius-full: 999px;
 }
 
-body {
-  margin: 0;
-  min-height: 100vh;
-  font-family: Arial, Helvetica, sans-serif;
-}
+* { box-sizing: border-box; }
+html { min-width: 320px; font-size: 16px; line-height: 1.5; }
+body { min-height: 100vh; margin: 0; background: var(--bg); color: var(--text); font-family: 'Nunito', 'Trebuchet MS', sans-serif; }
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+input:not([type='checkbox']):not([type='radio']), select, textarea { min-height: 42px; border-radius: var(--radius-sm); border-color: var(--border); background-color: var(--surface); color: var(--text); }
+input::placeholder, textarea::placeholder { color: var(--muted); }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid color-mix(in srgb, var(--primary) 32%, transparent); outline-offset: 2px; }
+table { border-color: var(--border); }
+tbody tr { border-color: var(--border); }
+tbody tr:hover { background-color: var(--surface-2); }
+.app-content { min-width: 0; width: 100%; max-width: 100%; padding: 24px clamp(20px, 2.5vw, 32px); }
+.app-content h1 { font-size: clamp(2rem, 3vw, 2.25rem); font-weight: 700; line-height: 1.2; }
+.app-content h2, .app-content h3 { font-weight: 700; }
+.support-card { border: 1px solid color-mix(in srgb, var(--surface) 18%, transparent); border-radius: var(--radius-md); background: color-mix(in srgb, var(--surface) 10%, transparent); padding: 12px 14px; }
+.support-card-title { color: var(--surface); font-size: 14px; font-weight: 700; }
+.support-card-copy { color: var(--sidebar-subtext); font-size: 13px; }
+.table-wrap { max-width: 100%; overflow-x: auto; }
+@media (max-width: 640px) { .app-content { padding: 20px 16px; } }

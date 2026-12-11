@@ -57,7 +57,7 @@ export default function LoginForm() {
         <input autoComplete="current-password" className={inputClass} id="login-password" name="password" onChange={(event) => setPassword(event.target.value)} placeholder="Masukkan password" required type="password" value={password} />
       </label>
       {error && <p aria-live="polite" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{error}</p>}
-      <button className="min-h-11 w-full rounded-lg bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-wait disabled:opacity-60" disabled={loading} type="submit">
+      <button className="min-h-11 w-full rounded-full bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-wait disabled:opacity-60" disabled={loading} type="submit">
         {loading ? 'Menghubungkan…' : 'Masuk'}
       </button>
     </form>

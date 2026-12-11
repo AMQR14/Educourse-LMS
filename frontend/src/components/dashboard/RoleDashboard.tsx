@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { BookOpen, ClipboardCheck, FileQuestion, UsersRound } from 'lucide-react'
 import { apiRequest } from '@/lib/api'
 import type { ApiItem, ApiList, Kelas, Paginated, Pengumpulan, Tugas, Ujian } from '@/lib/lms'
 import { formatDate, formatExamDate } from '@/lib/lms'
@@ -110,10 +111,10 @@ export default function RoleDashboard({ role }: { role: DashboardRole }) {
       {error && <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800"><p role="alert">{error}</p><button className="font-semibold underline" onClick={() => void load()} type="button">Coba lagi</button></div>}
       {loading ? <p className="py-8 text-center text-sm text-slate-500">Memuat dashboard…</p> : <>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Card description="Kelas yang terlihat pada akun ini." title="Kelas"><p className="text-3xl font-semibold text-blue-800">{classCount}</p></Card>
-          {role === 'admin' && <Card description={adminMessage} title="Pengguna terdaftar"><p className="text-3xl font-semibold text-blue-800">{userCount}</p></Card>}
-          {role === 'guru' && <Card description="Belum dinilai." title="Pengumpulan menunggu"><p className="text-3xl font-semibold text-blue-800">{teacherSubmissions.length}</p></Card>}
-          {role === 'siswa' && <Card description="Ujian yang dipublikasikan dari kelasmu." title="Ujian tersedia"><p className="text-3xl font-semibold text-blue-800">{studentExams.length}</p></Card>}
+          <Card description="Kelas yang terlihat pada akun ini." title="Kelas"><div className="flex items-center gap-4"><span className="grid size-10 place-items-center rounded-full bg-blue-50 text-blue-700"><BookOpen aria-hidden="true" className="size-5" /></span><p className="text-3xl font-semibold text-blue-800">{classCount}</p></div></Card>
+          {role === 'admin' && <Card description={adminMessage} title="Pengguna terdaftar"><div className="flex items-center gap-4"><span className="grid size-10 place-items-center rounded-full bg-blue-50 text-blue-700"><UsersRound aria-hidden="true" className="size-5" /></span><p className="text-3xl font-semibold text-blue-800">{userCount}</p></div></Card>}
+          {role === 'guru' && <Card description="Belum dinilai." title="Pengumpulan menunggu"><div className="flex items-center gap-4"><span className="grid size-10 place-items-center rounded-full bg-blue-50 text-blue-700"><ClipboardCheck aria-hidden="true" className="size-5" /></span><p className="text-3xl font-semibold text-blue-800">{teacherSubmissions.length}</p></div></Card>}
+          {role === 'siswa' && <Card description="Ujian yang dipublikasikan dari kelasmu." title="Ujian tersedia"><div className="flex items-center gap-4"><span className="grid size-10 place-items-center rounded-full bg-blue-50 text-blue-700"><FileQuestion aria-hidden="true" className="size-5" /></span><p className="text-3xl font-semibold text-blue-800">{studentExams.length}</p></div></Card>}
         </div>
         {role === 'guru' && <Card title="Pengumpulan untuk diperiksa"><Table caption="Pengumpulan tugas yang belum dinilai" columns={pendingColumns} emptyMessage="Belum ada pengumpulan yang menunggu penilaian." getRowKey={(row) => row.id} rows={teacherSubmissions.slice(0, 10)} /></Card>}
         {role === 'siswa' && <>

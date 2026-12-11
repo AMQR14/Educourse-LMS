@@ -32,7 +32,7 @@ export default function Topbar({ title, accountLabel }: TopbarProps) {
 
   return (
     <>
-      <header className="flex min-h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 pl-[4.75rem] sm:px-8 sm:pl-[4.75rem] md:px-8">
+      <header className="flex h-16 min-h-16 min-w-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 pl-[4.75rem] sm:px-8 sm:pl-[4.75rem] md:px-8">
         <h1 className="truncate text-base font-semibold text-slate-900 sm:text-lg">{title}</h1>
         <div className="flex min-w-0 items-center gap-3">
           <div aria-label="Informasi akun" className="flex min-w-0 items-center gap-2 text-sm text-slate-600" role="group">
