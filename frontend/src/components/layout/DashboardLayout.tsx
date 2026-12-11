@@ -15,7 +15,7 @@ export default function DashboardLayout({ children, navigationItems, pageTitle }
       <Sidebar items={navigationItems} />
       <div className="min-w-0 flex-1">
         <Topbar title={pageTitle} />
-        <main className="px-5 py-6 sm:px-8 md:px-10 md:py-8">{children}</main>
+        <main className="app-content">{children}</main>
       </div>
     </div>
   )

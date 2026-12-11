@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes } from 'react'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'quiet'
+export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'danger'
 export type ButtonSize = 'small' | 'medium'
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -9,14 +9,15 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 }
 
 const variantClasses: Record<ButtonVariant, string> = {
-  primary: 'bg-blue-700 text-white hover:bg-blue-800 focus-visible:outline-blue-700',
-  secondary: 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 focus-visible:outline-blue-700',
+  primary: 'rounded-full bg-blue-700 text-white hover:bg-blue-800 focus-visible:outline-blue-700',
+  secondary: 'rounded-full border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 focus-visible:outline-blue-700',
   quiet: 'bg-transparent text-slate-600 hover:bg-slate-100 focus-visible:outline-blue-700',
+  danger: 'rounded-full bg-red-700 text-white hover:bg-red-800 focus-visible:outline-red-700',
 }
 
 const sizeClasses: Record<ButtonSize, string> = {
-  small: 'min-h-9 rounded-md px-3 text-sm',
-  medium: 'min-h-10 rounded-md px-4 text-sm',
+  small: 'min-h-10 rounded-full px-3 text-sm',
+  medium: 'min-h-11 rounded-full px-5 text-sm',
 }
 
 // Tombol memakai elemen HTML asli agar type, disabled, dan atribut aksesibilitas tetap tersedia.

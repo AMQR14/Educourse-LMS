@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Pencil, Trash2 } from 'lucide-react'
 import { ApiError, apiRequest } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import type { ApiItem, Paginated, UserRecord } from '@/lib/lms'
@@ -163,8 +164,8 @@ export default function AdminUserManager() {
     { key: 'identity', header: 'NIS / NIK', cell: (row) => row.role === 'siswa' ? row.nis || '—' : row.role === 'guru' ? row.nik || '—' : '—' },
     { key: 'actions', header: 'Aksi', cell: (row) => row.role === 'admin' ? <span className="text-slate-400">—</span> : (
       <div className="flex gap-1">
-        <Button disabled={deletingId !== null} onClick={() => void openEdit(row)} size="small" variant="secondary">Edit</Button>
-        <Button disabled={deletingId !== null} onClick={() => void deleteUser(row)} size="small" variant="quiet">{deletingId === row.id ? 'Menghapus…' : 'Hapus'}</Button>
+        <Button disabled={deletingId !== null} onClick={() => void openEdit(row)} size="small" variant="secondary"><Pencil aria-hidden="true" className="size-4" />Edit</Button>
+        <Button disabled={deletingId !== null} onClick={() => void deleteUser(row)} size="small" variant="danger"><Trash2 aria-hidden="true" className="size-4" />{deletingId === row.id ? 'Menghapus…' : 'Hapus'}</Button>
       </div>
     ) },
   ]

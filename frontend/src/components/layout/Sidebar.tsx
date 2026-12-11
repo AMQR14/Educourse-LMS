@@ -51,16 +51,10 @@ type NavigationProps = {
 function SidebarNavigation({ items, currentPath, onNavigate, onClose }: NavigationProps) {
   return (
     <>
-      <div className="flex h-20 items-center justify-between border-b border-slate-200 px-5">
-        <div className="flex items-center gap-3">
-          <div aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-xl bg-blue-700 text-sm font-bold text-white">
-            M
-          </div>
-          <div>
-            <p className="font-semibold tracking-tight text-slate-950">MYLMS</p>
-            <p className="text-xs text-slate-500">Ruang belajar</p>
-          </div>
-        </div>
+      <div className="flex h-20 items-center justify-between border-b border-white/15 px-5">
+        <Link aria-label="EduCourse, kembali ke beranda" className="flex min-h-12 min-w-0 flex-1 items-center rounded-lg bg-white px-2 py-1" href="/">
+          <img alt="EduCourse" className="max-h-10 w-full object-contain" src="/logo-educourse.png" />
+        </Link>
         {onClose && (
           <button
             aria-label="Tutup navigasi"
@@ -82,10 +76,10 @@ function SidebarNavigation({ items, currentPath, onNavigate, onClose }: Navigati
             const isActive = isAvailable && currentPath === item.href
             const itemClassName = `flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm transition-colors ${
               isActive
-                ? 'bg-blue-50 font-semibold text-blue-800'
+                ? 'border-l-[3px] border-l-amber-400 bg-white/12 font-semibold text-white'
                 : isAvailable
-                  ? 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'
-                  : 'cursor-not-allowed text-slate-400'
+                  ? 'text-white/85 hover:bg-white/8 hover:text-white'
+                  : 'cursor-not-allowed text-white/55'
             }`
 
             return (
@@ -115,8 +109,12 @@ function SidebarNavigation({ items, currentPath, onNavigate, onClose }: Navigati
         </ul>
       </nav>
 
-      <div className="border-t border-slate-200 px-5 py-4">
-        <p className="text-xs leading-5 text-slate-500">Antarmuka pratinjau · belum memakai data akun</p>
+      <div className="space-y-4 border-t border-white/15 px-4 py-4">
+        <div className="support-card flex items-center gap-3">
+          <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-amber-400 font-extrabold text-amber-900">?</span>
+          <div className="min-w-0"><p className="support-card-title">Butuh bantuan?</p><p className="support-card-copy">Hubungi admin sekolah</p></div>
+        </div>
+        <p className="text-xs leading-5 text-white/75">Antarmuka pratinjau · belum memakai data akun</p>
       </div>
     </>
   )
@@ -140,7 +138,7 @@ export default function Sidebar({ items }: SidebarProps) {
         <Menu aria-hidden="true" className="h-5 w-5" />
       </button>
 
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white md:flex">
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-blue-900 text-white md:flex">
         <SidebarNavigation currentPath={pathname} items={items} />
       </aside>
 
@@ -148,13 +146,13 @@ export default function Sidebar({ items }: SidebarProps) {
         <div className="fixed inset-0 z-40 md:hidden">
           <button
             aria-label="Tutup menu navigasi"
-            className="absolute inset-0 h-full w-full bg-slate-950/35"
+            className="absolute inset-0 h-full w-full bg-black/35"
             onClick={() => setIsMobileOpen(false)}
             type="button"
           />
           <aside
             aria-label="Menu navigasi mobile"
-            className="relative flex h-full w-[min(18rem,calc(100%-2.5rem))] flex-col bg-white shadow-xl"
+            className="relative flex h-full w-[min(18rem,calc(100%-2.5rem))] flex-col bg-blue-900 text-white shadow-xl"
             id="mobile-sidebar"
           >
             <SidebarNavigation

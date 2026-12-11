@@ -20,7 +20,7 @@ export default function Card({
 
   return (
     <section
-      className={`overflow-hidden rounded-md border border-slate-200 bg-white ${className}`.trim()}
+      className={`overflow-hidden rounded-md border border-slate-200 bg-white shadow-sm ${className}`.trim()}
       {...sectionProps}
     >
       {hasHeader && (
