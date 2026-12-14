@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\KelasController;
 use App\Http\Controllers\TugasController;
@@ -15,6 +16,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
 
     Route::middleware('role:admin')->group(function () {
+        Route::get('/admin/analytics', [AdminDashboardController::class, 'analytics']);
+        Route::get('/admin/login-logs', [AdminDashboardController::class, 'loginLogs']);
         Route::post('/kelas', [KelasController::class, 'store']);
         Route::delete('/kelas/{kelasId}', [KelasController::class, 'destroy']);
         Route::put('/kelas/{kelasId}/guru', [KelasController::class, 'assignTeacher']);

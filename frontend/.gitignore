@@ -12,6 +12,9 @@ dist
 dist-ssr
 .next
 *.local
+.next
+out
+*.tsbuildinfo
 
 # Editor directories and files
 .vscode/*

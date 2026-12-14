@@ -1,0 +1,19 @@
+import DashboardLayout from '@/components/layout/DashboardLayout'
+import type { SidebarItem } from '@/components/layout/Sidebar'
+import TeacherExamDetailPage from '@/components/exams/TeacherExamDetailPage'
+
+const navigationItems: SidebarItem[] = [
+  { label: 'Ringkasan', icon: 'dashboard', href: '/guru' },
+  { label: 'Kelas', icon: 'classes', href: '/guru/kelas' },
+  { label: 'Materi', icon: 'materials', href: '/guru/materi' },
+  { label: 'Tugas', icon: 'tasks', href: '/guru/tugas' },
+  { label: 'Ujian', icon: 'exams', href: '/guru/ujian' },
+]
+
+export default async function TeacherExamDetailRoute({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params
+  const examId = Number(id)
+  return <DashboardLayout navigationItems={navigationItems} pageTitle="Detail ujian">
+    {Number.isInteger(examId) && examId > 0 ? <TeacherExamDetailPage examId={examId} /> : <p className="rounded-lg bg-red-50 p-4 text-sm text-red-800">ID ujian tidak valid.</p>}
+  </DashboardLayout>
+}

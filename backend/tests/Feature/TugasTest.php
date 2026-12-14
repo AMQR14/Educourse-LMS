@@ -91,10 +91,6 @@ class TugasTest extends TestCase
         $pengumpulan->refresh();
         $this->assertSame('Jawaban diperbarui', $pengumpulan->jawaban);
         $this->assertNotNull($pengumpulan->file);
-
-        $this->getJson("/api/kelas/{$kelas->id}/tugas")
-            ->assertOk()
-            ->assertJsonPath('data.0.pengumpulan_saya.jawaban', 'Jawaban diperbarui');
     }
 
     public function test_guru_dapat_melihat_dan_memberi_nilai_pengumpulan(): void

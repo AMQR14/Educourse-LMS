@@ -53,6 +53,7 @@ Request:
 ```
 
 Invalid credentials return `422` with an `errors.email` message. Login is rate limited.
+Successful logins are recorded for the admin login history; failed attempts are not recorded.
 
 ### `GET /api/me` — authenticated
 
@@ -100,6 +101,20 @@ Any of `nama`, `email`, `password`, `role`, `nis`, `nik` may be updated.
 
 `200`: `{"message":"User berhasil dihapus."}`. Self-delete returns `422`; a teacher who still owns a class cannot be deleted (`409`).
 
+## Admin dashboard and login history — admin
+
+### `GET /api/admin/analytics`
+
+Returns user totals by role, content totals, class enrollment counts, task grading and exam attempt statuses, and successful login counts for the last seven days. It also includes the ten most recently active users and eight recent successful logins.
+
+An active user is defined as having an unexpired API token used within the last five minutes.
+
+### `GET /api/admin/login-logs?search=ana&role=siswa&per_page=20&page=1`
+
+Returns paginated successful login records, searchable by the captured name or email and filterable by role. Records begin when login tracking is enabled; earlier login history is not available.
+
+`200`: `{"data":[{"id":1,"user_id":3,"nama":"Ana","email":"ana@example.test","role":"siswa","logged_in_at":"2026-12-14T03:00:00.000000Z"}],"meta":{"current_page":1,"last_page":1,"per_page":20,"total":1}}`
+
 ## Classes
 
 ### `GET /api/kelas` — admin, teacher, student
@@ -120,7 +135,7 @@ Request: `nama` (required), `guru_id` (required; must identify an unassigned tea
 
 ### `PUT /api/kelas/{kelasId}` — admin or assigned teacher
 
-Admins can change `nama` and `deskripsi`. The assigned teacher can change `nama` only; teachers cannot change the description.
+Admin and Teachers can change the `nama` and `deskripsi`
 
 `200`: `{"message":"Kelas berhasil diperbarui.","data":<class>}`
 
@@ -158,7 +173,7 @@ Class assignment endpoints accept class teacher requests and class-member studen
 
 ### `GET /api/kelas/{kelasId}/tugas` — class teacher/member
 
-`200`: `{"message":"Berhasil mengambil daftar tugas.","data":[<assignment>, ...]}`. For students, each assignment includes `pengumpulan_saya` with the student's submission or `null`.
+`200`: `{"message":"Berhasil mengambil daftar tugas.","data":[<assignment>, ...]}`
 
 ### `POST /api/kelas/{kelasId}/tugas` — owning teacher
 
@@ -234,7 +249,7 @@ Downloads the student's submitted attachment.
 
 ### `GET /api/kelas/{kelasId}/ujian` — class teacher/member
 
-`200`: `{"message":"Berhasil mengambil daftar ujian.","data":[<exam>, ...]}`. Students only receive published exams and each exam includes `hasil_saya` with their attempt or `null`.
+`200`: `{"message":"Berhasil mengambil daftar ujian.","data":[<exam>, ...]}`. Students only receive published exams.
 
 ### `POST /api/kelas/{kelasId}/ujian` — owning teacher
 
