@@ -2140,8 +2140,17 @@
     margin-right: calc(var(--spacing) * 3);
   }
 
+  .file\:cursor-pointer::file-selector-button {
+    cursor: pointer;
+  }
+
   .file\:rounded-md::file-selector-button {
     border-radius: 14px;
+  }
+
+  .file\:border::file-selector-button {
+    border-style: var(--tw-border-style);
+    border-width: 1px;
   }
 
   .file\:border-0::file-selector-button {
@@ -2149,8 +2158,16 @@
     border-width: 0;
   }
 
+  .file\:border-slate-300::file-selector-button {
+    border-color: var(--border);
+  }
+
   .file\:bg-blue-50::file-selector-button {
     background-color: var(--primary-soft);
+  }
+
+  .file\:bg-slate-200::file-selector-button {
+    background-color: var(--border);
   }
 
   .file\:bg-white::file-selector-button {
@@ -2179,6 +2196,10 @@
   }
 
   .file\:text-slate-700::file-selector-button {
+    color: var(--text);
+  }
+
+  .file\:text-slate-800::file-selector-button {
     color: var(--text);
   }
 
@@ -2323,6 +2344,10 @@
     .hover\:shadow-sm:hover {
       --tw-shadow: 0 1px 3px 0 var(--tw-shadow-color, #0000001a), 0 1px 2px -1px var(--tw-shadow-color, #0000001a);
       box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+    }
+
+    .hover\:file\:bg-slate-300:hover::file-selector-button {
+      background-color: var(--border);
     }
   }
 

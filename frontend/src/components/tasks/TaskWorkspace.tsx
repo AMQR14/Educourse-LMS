@@ -286,7 +286,7 @@ export default function TaskWorkspace({ role }: { role: 'guru' | 'siswa' }) {
           <label className="block text-sm font-medium" htmlFor="task-description">Deskripsi (opsional)<textarea className="mt-1 block min-h-24 w-full rounded-md border border-slate-300 p-3" id="task-description" onChange={(event) => setForm({ ...form, deskripsi: event.target.value })} value={form.deskripsi} /></label>
           <Input id="task-deadline" label="Tenggat" onChange={(event) => setForm({ ...form, deadline: event.target.value })} required type="date" value={form.deadline} />
           <Input id="task-max-score" label="Nilai maksimal (1–1000)" max={1000} min={1} onChange={(event) => setForm({ ...form, nilai_maks: event.target.value })} required type="number" value={form.nilai_maks} />
-          <label className="block text-sm font-medium" htmlFor="task-attachment">{editing ? 'Ganti lampiran (opsional, maks. 10 MB)' : 'Lampiran (opsional, maks. 10 MB)'}<input className="mt-1 block w-full text-sm" id="task-attachment" onChange={(event) => setAttachment(event.target.files?.[0] ?? null)} type="file" /></label>
+          <label className="block text-sm font-medium" htmlFor="task-attachment">{editing ? 'Ganti lampiran (opsional, maks. 10 MB)' : 'Lampiran (opsional, maks. 10 MB)'}<input className="mt-1 block w-full text-sm file:mr-3 file:cursor-pointer file:rounded-md file:border file:border-slate-300 file:bg-slate-200 file:px-3 file:py-1.5 file:font-medium file:text-slate-800 hover:file:bg-slate-300" id="task-attachment" onChange={(event) => setAttachment(event.target.files?.[0] ?? null)} type="file" /></label>
           {error && <p className="text-sm text-red-700" role="alert">{error}</p>}
         </form>
       </Modal>
