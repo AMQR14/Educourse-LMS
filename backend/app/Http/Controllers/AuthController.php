@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\LoginLog;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -13,7 +14,7 @@ class AuthController extends Controller
     public function login(Request $request): JsonResponse
     {
         $credentials = $request->validate([
-            'email'    => ['required', 'email'],
+            'email' => ['required', 'email'],
             'password' => ['required', 'string'],
         ]);
 
@@ -25,10 +26,18 @@ class AuthController extends Controller
             ]);
         }
 
+        LoginLog::create([
+            'user_id' => $user->id,
+            'nama' => $user->nama,
+            'email' => $user->email,
+            'role' => $user->role,
+            'logged_in_at' => now(),
+        ]);
+
         return response()->json([
             'message' => 'Login berhasil.',
-            'user'    => $user,
-            'token'   => $user->createToken('auth_token')->plainTextToken,
+            'user' => $user,
+            'token' => $user->createToken('auth_token')->plainTextToken,
         ]);
     }
 

@@ -50,7 +50,7 @@ export default function StudentJoinClass() {
       </div>
       <Modal description="Masukkan kode kelas yang diberikan Guru." footer={(
         <><Button disabled={loading} onClick={() => setIsOpen(false)} variant="secondary">Batal</Button><Button disabled={loading} form="join-class-form" type="submit">{loading ? 'Mengirim…' : 'Gabung'}</Button></>
-      )} isOpen={isOpen} onClose={() => setIsOpen(false)} title="Gabung Kelas">
+      )} isOpen={isOpen} onClose={() => setIsOpen(false)} size="sm" title="Gabung Kelas">
         <form className="space-y-4" id="join-class-form" onSubmit={joinClass}>
           <Input autoComplete="off" id="class-code" label="Kode kelas" onChange={(event) => setCode(event.target.value)} placeholder="Contoh: ABC123" required value={code} />
           {error && <p aria-live="polite" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">{error}</p>}

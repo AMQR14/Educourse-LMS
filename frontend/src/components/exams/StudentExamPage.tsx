@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { CheckCircle2, Clock3, Trophy } from 'lucide-react'
 import { ApiError, apiRequest } from '@/lib/api'
 import type { ApiItem, ApiList, HasilUjian, Kelas, OpsiSoal, SoalUjian, Ujian } from '@/lib/lms'
 import { formatExamDate, parseLocalDateTime } from '@/lib/lms'
 import Button from '@/components/ui/Button'
 import Card from '@/components/ui/Card'
+import { useConfirm } from '@/components/ui/ConfirmDialogProvider'
 
 type AttemptState = { hasil_id: number; mulai_at: string; batas_waktu: string | null }
 type AnswerValue = { opsi_soal_id: string; jawaban_essay: string }
@@ -16,6 +18,7 @@ const errorMessage = (error: unknown) => error instanceof Error ? error.message 
 const isAnswered = (question: SoalUjian, value?: AnswerValue) => question.jenis === 'pilihan_ganda' ? Boolean(value?.opsi_soal_id) : Boolean(value?.jawaban_essay.trim())
 
 export default function StudentExamPage({ examId }: Props) {
+  const confirm = useConfirm()
   const router = useRouter()
   const [exam, setExam] = useState<Ujian | null>(null)
   const [className, setClassName] = useState('')
@@ -86,6 +89,9 @@ export default function StudentExamPage({ examId }: Props) {
   const unansweredCount = questions.length - answeredCount
   const canShowFinish = questions.length === 1 || unansweredCount === 0
   const currentQuestion = questions[Math.min(activeIndex, Math.max(questions.length - 1, 0))]
+  const scorePercent = result && result.skor_maks > 0
+    ? Math.max(0, Math.min(100, (result.skor / result.skor_maks) * 100))
+    : 0
 
   async function startExam() {
     if (!exam || working) return
@@ -135,7 +141,11 @@ export default function StudentExamPage({ examId }: Props) {
 
   async function finishExam() {
     if (!exam || !attempt || working) return
-    if (!window.confirm(`Kumpulkan ujian sekarang? ${answeredCount} dari ${questions.length} soal terjawab. Jawaban akan disimpan dahulu sebelum ujian dikumpulkan.`)) return
+    if (!(await confirm({
+      title: 'Kumpulkan ujian?',
+      message: `${answeredCount} dari ${questions.length} soal sudah terjawab. Jawaban akan disimpan sebelum ujian dikumpulkan.`,
+      confirmLabel: 'Kumpulkan ujian',
+    }))) return
     setWorking(true)
     setError('')
     for (const question of questions) {
@@ -176,8 +186,55 @@ export default function StudentExamPage({ examId }: Props) {
       <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-600"><span>Durasi: {exam.durasi_menit ? `${exam.durasi_menit} menit` : 'Tidak ditentukan'}</span><span>Mulai: {formatExamDate(exam.waktu_mulai)}</span><span>Selesai: {formatExamDate(exam.waktu_selesai)}</span><span>Jumlah soal: {questions.length}</span></div>
       <Button className="mt-5" disabled={working || !exam.is_published || questions.length === 0} onClick={() => void startExam()}>{working ? 'Memproses…' : 'Mulai ujian'}</Button>
     </Card>}
-    {result && !attempt && <Card title="Ujian selesai" description={exam.text || undefined}><p className="font-medium">Status: {result.status === 'menunggu_penilaian' ? 'Menunggu penilaian esai' : 'Selesai'}</p>{!resultHidden && result.status === 'selesai' && <p className="mt-2 text-sm">Nilai: {result.skor}/{result.skor_maks}</p>}{!resultHidden && result.status === 'menunggu_penilaian' && <p className="mt-2 text-sm">Nilai sementara: {result.skor}/{result.skor_maks}</p>}</Card>}
-    {resultHidden && !attempt && <Card title="Ujian selesai"><p className="text-sm text-slate-600">Ujian telah dikumpulkan. Hasil belum dapat dilihat sesuai pengaturan Guru.</p></Card>}
+    {result && !attempt && <Card aria-label="Ringkasan hasil ujian" className="border-teal-100" title="Ujian selesai">
+      <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_15rem] md:items-center">
+        <div>
+          <div className="flex items-start gap-4">
+            <span className={`grid size-12 shrink-0 place-items-center rounded-full ${result.status === 'selesai' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
+              {result.status === 'selesai' ? <CheckCircle2 aria-hidden="true" className="size-6" /> : <Clock3 aria-hidden="true" className="size-6" />}
+            </span>
+            <div>
+              <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${result.status === 'selesai' ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}`}>
+                {result.status === 'menunggu_penilaian' ? 'Menunggu penilaian esai' : 'Selesai dinilai'}
+              </span>
+              <h2 className="mt-2 text-xl font-bold text-slate-900">
+                {result.status === 'menunggu_penilaian' ? 'Jawabanmu sudah dikumpulkan' : 'Hasil ujian sudah tersedia'}
+              </h2>
+              <p className="mt-1 max-w-xl text-sm leading-6 text-slate-600">
+                {result.status === 'menunggu_penilaian'
+                  ? 'Guru sedang memeriksa jawaban esai. Nilai akhir akan tersedia setelah penilaian selesai.'
+                  : 'Semua jawaban sudah diperiksa. Berikut ringkasan hasil ujianmu.'}
+              </p>
+              {result.selesai_at && <p className="mt-3 text-xs text-slate-500">Dikumpulkan {formatExamDate(result.selesai_at)}</p>}
+            </div>
+          </div>
+          {!resultHidden && result.status === 'selesai' && (
+            <div className="mt-6">
+              <div className="mb-2 flex items-center justify-between gap-3 text-sm">
+                <span className="font-semibold text-slate-700">Nilai akhir</span>
+                <span className="font-bold text-slate-900">{result.skor}/{result.skor_maks}</span>
+              </div>
+              <div aria-label={`${scorePercent.toFixed(0)} persen`} className="h-3 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuemax={100} aria-valuemin={0} aria-valuenow={Math.round(scorePercent)}>
+                <div className="h-full rounded-full bg-teal-600 transition-all" style={{ width: `${scorePercent}%` }} />
+              </div>
+              <p className="mt-2 text-right text-xs text-slate-500">{scorePercent.toFixed(0)}% dari nilai maksimal</p>
+            </div>
+          )}
+        </div>
+        {!resultHidden && result.status === 'selesai' && (
+          <div className="rounded-xl border border-teal-200 bg-gradient-to-br from-teal-50 to-white p-5 text-center">
+            <span className="mx-auto grid size-11 place-items-center rounded-full bg-white text-amber-600 shadow-sm"><Trophy aria-hidden="true" className="size-5" /></span>
+            <p className="mt-3 text-sm font-medium text-slate-600">Nilai akhir</p>
+            <p className="text-4xl font-bold tracking-tight text-teal-800">{result.skor}</p>
+            <p className="text-sm text-slate-500">dari {result.skor_maks} poin</p>
+          </div>
+        )}
+      </div>
+      {resultHidden && <p className="mt-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-600">Hasil belum dapat dilihat sesuai pengaturan Guru.</p>}
+    </Card>}
+    {resultHidden && !attempt && !result && <Card className="border-teal-100" title="Ujian selesai">
+      <div className="flex items-start gap-4"><span className="grid size-12 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-700"><CheckCircle2 aria-hidden="true" className="size-6" /></span><div><h2 className="font-semibold text-slate-900">Jawaban berhasil dikumpulkan</h2><p className="mt-1 text-sm leading-6 text-slate-600">Hasil belum dapat dilihat sesuai pengaturan Guru. Periksa kembali nanti untuk melihat nilai dan umpan balik.</p></div></div>
+    </Card>}
     {attempt && <>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-950"><span>Mulai {formatExamDate(attempt.mulai_at)} · Batas {formatExamDate(attempt.batas_waktu)}</span>{secondsLeft !== null && <strong className="text-base">Sisa {Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, '0')}</strong>}</div>
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">

@@ -1,16 +1,20 @@
 'use client'
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import Link from 'next/link'
+import { Download, FileText, Trash2 } from 'lucide-react'
 import { ApiError, apiRequest, saveDownload } from '@/lib/api'
 import type { ApiItem, ApiList, Kelas, UploadMateri } from '@/lib/lms'
+import { formatDate } from '@/lib/lms'
 import Button from '@/components/ui/Button'
 import Card from '@/components/ui/Card'
+import { useConfirm } from '@/components/ui/ConfirmDialogProvider'
 import Input from '@/components/ui/Input'
-import Table, { type TableColumn } from '@/components/ui/Table'
 
 type MaterialRow = UploadMateri & { namaKelas: string }
 
 export default function MaterialWorkspace({ role }: { role: 'guru' | 'siswa' }) {
+  const confirm = useConfirm()
   const isTeacher = role === 'guru'
   const [rows, setRows] = useState<MaterialRow[]>([])
   const [classes, setClasses] = useState<Kelas[]>([])
@@ -23,6 +27,8 @@ export default function MaterialWorkspace({ role }: { role: 'guru' | 'siswa' }) 
   const [downloadingId, setDownloadingId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState('')
+  const [classFilter, setClassFilter] = useState('')
+  const [search, setSearch] = useState('')
 
   const loadMaterials = useCallback(async () => {
     setLoading(true)
@@ -87,7 +93,12 @@ export default function MaterialWorkspace({ role }: { role: 'guru' | 'siswa' }) 
   }
 
   async function deleteMaterial(row: MaterialRow) {
-    if (!window.confirm(`Hapus materi “${row.judul}”?`)) return
+    if (!await confirm({
+      title: 'Hapus materi?',
+      message: `Materi “${row.judul}” akan dihapus.`,
+      confirmLabel: 'Hapus materi',
+      tone: 'danger',
+    })) return
     setError(null)
     setNotice('')
     try {
@@ -99,12 +110,10 @@ export default function MaterialWorkspace({ role }: { role: 'guru' | 'siswa' }) 
     }
   }
 
-  const columns: TableColumn<MaterialRow>[] = [
-    { key: 'judul', header: 'Judul materi', cell: (row) => <div><p className="font-medium text-slate-900">{row.judul}</p>{row.text && <p className="mt-1 max-w-sm whitespace-pre-wrap text-xs text-slate-500">{row.text}</p>}</div> },
-    { key: 'kelas', header: 'Kelas', cell: (row) => row.namaKelas },
-    { key: 'pengunggah', header: 'Diunggah oleh', cell: (row) => row.pengunggah?.nama ?? '—' },
-    { key: 'aksi', header: 'Aksi', cell: (row) => <div className="flex gap-2"><Button disabled={downloadingId === row.id} onClick={() => void downloadMaterial(row)} size="small" variant="secondary">{downloadingId === row.id ? 'Mengunduh…' : 'Unduh'}</Button>{isTeacher && <Button onClick={() => void deleteMaterial(row)} size="small" variant="quiet">Hapus</Button>}</div> },
-  ]
+  const filteredRows = rows.filter((row) => (
+    (!classFilter || row.kelas_id.toString() === classFilter) &&
+    `${row.judul} ${row.text ?? ''}`.toLowerCase().includes(search.trim().toLowerCase())
+  ))
 
   return (
     <div className="space-y-5">
@@ -122,7 +131,29 @@ export default function MaterialWorkspace({ role }: { role: 'guru' | 'siswa' }) 
         </form>
       </Card>}
       <Card aria-label="Daftar materi" description={isTeacher ? 'Materi yang diunggah ke kelas yang diampu.' : 'Materi dari kelas yang kamu ikuti.'} title="Daftar materi">
-        {loading ? <p className="py-8 text-center text-sm text-slate-500">Memuat materi…</p> : <Table caption="Daftar materi" columns={columns} emptyMessage="Belum ada materi pada kelas ini." getRowKey={(row) => row.id} rows={rows} />}
+        <div className="mb-4 grid gap-3 sm:grid-cols-[1fr_14rem]">
+          <Input id="material-search" label="Cari materi" onChange={(event) => setSearch(event.target.value)} placeholder="Judul atau keterangan" value={search} />
+          <label className="block text-sm font-medium text-slate-800" htmlFor="material-filter-class">Filter kelas<select className="mt-1.5 block min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm" id="material-filter-class" onChange={(event) => setClassFilter(event.target.value)} value={classFilter}><option value="">Semua kelas</option>{classes.map((kelas) => <option key={kelas.id} value={kelas.id}>{kelas.nama}</option>)}</select></label>
+        </div>
+        {loading ? <p className="py-8 text-center text-sm text-slate-500">Memuat materi…</p> : filteredRows.length === 0 ? <div className="rounded-lg border border-dashed border-slate-300 px-5 py-10 text-center"><FileText aria-hidden="true" className="mx-auto size-8 text-slate-400" /><p className="mt-3 font-medium text-slate-700">{rows.length ? 'Tidak ada materi yang cocok' : 'Belum ada materi'}</p><p className="mt-1 text-sm text-slate-500">{rows.length ? 'Ubah pencarian atau filter untuk melihat materi lainnya.' : isTeacher ? 'Unggah materi pertama untuk kelas Anda.' : 'Materi dari Guru akan muncul di sini.'}</p></div> : (
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {filteredRows.map((row) => (
+              <article className="flex min-h-52 flex-col rounded-lg border border-slate-200 p-4" key={row.id}>
+                <div className="flex items-start justify-between gap-3">
+                  <span className="grid size-10 place-items-center rounded-lg bg-teal-50 text-teal-700"><FileText aria-hidden="true" className="size-5" /></span>
+                  <div className="flex flex-col items-end gap-1">{isTeacher ? <span className="max-w-32 truncate rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">{row.namaKelas}</span> : <Link className="max-w-32 truncate rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:text-teal-800" href={`/siswa/kelas/${row.kelas_id}`}>{row.namaKelas}</Link>}<span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">Tersedia</span></div>
+                </div>
+                <h3 className="mt-4 font-bold text-slate-900">{row.judul}</h3>
+                <p className="mt-2 line-clamp-3 text-sm leading-5 text-slate-600">{row.text || 'Tidak ada keterangan tambahan.'}</p>
+                <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500"><span>Oleh {row.pengunggah?.nama ?? 'Guru'}</span><span>{formatDate(row.created_at)}</span><span className="uppercase">{row.mime_type?.split('/').pop() || row.file.split('.').pop() || 'file'}</span></div>
+                <div className="mt-auto flex gap-2 pt-5">
+                  <Button disabled={downloadingId === row.id} onClick={() => void downloadMaterial(row)} size="small" variant="secondary"><Download aria-hidden="true" className="size-4" />{downloadingId === row.id ? 'Mengunduh…' : 'Unduh'}</Button>
+                  {isTeacher && <Button aria-label={`Hapus materi ${row.judul}`} onClick={() => void deleteMaterial(row)} size="small" variant="quiet"><Trash2 aria-hidden="true" className="size-4" />Hapus</Button>}
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
       </Card>
     </div>
   )

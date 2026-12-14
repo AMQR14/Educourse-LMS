@@ -53,6 +53,7 @@ Request:
 ```
 
 Invalid credentials return `422` with an `errors.email` message. Login is rate limited.
+Successful logins are recorded for the admin login history; failed attempts are not recorded.
 
 ### `GET /api/me` — authenticated
 
@@ -99,6 +100,20 @@ Any of `nama`, `email`, `password`, `role`, `nis`, `nik` may be updated.
 ### `DELETE /api/users/{userId}`
 
 `200`: `{"message":"User berhasil dihapus."}`. Self-delete returns `422`; a teacher who still owns a class cannot be deleted (`409`).
+
+## Admin dashboard and login history — admin
+
+### `GET /api/admin/analytics`
+
+Returns user totals by role, content totals, class enrollment counts, task grading and exam attempt statuses, and successful login counts for the last seven days. It also includes the ten most recently active users and eight recent successful logins.
+
+An active user is defined as having an unexpired API token used within the last five minutes.
+
+### `GET /api/admin/login-logs?search=ana&role=siswa&per_page=20&page=1`
+
+Returns paginated successful login records, searchable by the captured name or email and filterable by role. Records begin when login tracking is enabled; earlier login history is not available.
+
+`200`: `{"data":[{"id":1,"user_id":3,"nama":"Ana","email":"ana@example.test","role":"siswa","logged_in_at":"2026-12-14T03:00:00.000000Z"}],"meta":{"current_page":1,"last_page":1,"per_page":20,"total":1}}`
 
 ## Classes
 

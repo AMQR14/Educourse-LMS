@@ -1,15 +1,15 @@
 'use client'
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Pencil, Trash2 } from 'lucide-react'
+import { GraduationCap, Pencil, Trash2, UserRound } from 'lucide-react'
 import { ApiError, apiRequest } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import type { ApiItem, Paginated, UserRecord } from '@/lib/lms'
 import Button from '@/components/ui/Button'
 import Card from '@/components/ui/Card'
+import { useConfirm } from '@/components/ui/ConfirmDialogProvider'
 import Input from '@/components/ui/Input'
 import Modal from '@/components/ui/Modal'
-import Table, { type TableColumn } from '@/components/ui/Table'
 
 type ManagedRole = 'guru' | 'siswa'
 type UserForm = { nama: string; email: string; password: string; nis: string; nik: string; role: ManagedRole }
@@ -27,6 +27,7 @@ function validationFrom(error: unknown): ValidationErrors {
 }
 
 export default function AdminUserManager() {
+  const confirm = useConfirm()
   const { user: currentUser } = useAuth()
   const [users, setUsers] = useState<UserRecord[]>([])
   const [loading, setLoading] = useState(true)
@@ -142,7 +143,12 @@ export default function AdminUserManager() {
       setError('Akun yang sedang digunakan tidak dapat dihapus.')
       return
     }
-    if (!window.confirm(`Hapus akun ${row.nama} (${row.email})?`)) return
+    if (!await confirm({
+      title: 'Hapus akun pengguna?',
+      message: `Akun ${row.nama} (${row.email}) akan dihapus.`,
+      confirmLabel: 'Hapus akun',
+      tone: 'danger',
+    })) return
     setDeletingId(row.id)
     setError(null)
     setNotice(null)
@@ -157,19 +163,6 @@ export default function AdminUserManager() {
     }
   }
 
-  const columns: TableColumn<UserRecord>[] = [
-    { key: 'nama', header: 'Nama', cell: (row) => <span className="font-medium text-slate-900">{row.nama}</span> },
-    { key: 'email', header: 'Email', cell: (row) => row.email },
-    { key: 'role', header: 'Role', cell: (row) => <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium capitalize">{row.role}</span> },
-    { key: 'identity', header: 'NIS / NIK', cell: (row) => row.role === 'siswa' ? row.nis || '—' : row.role === 'guru' ? row.nik || '—' : '—' },
-    { key: 'actions', header: 'Aksi', cell: (row) => row.role === 'admin' ? <span className="text-slate-400">—</span> : (
-      <div className="flex gap-1">
-        <Button disabled={deletingId !== null} onClick={() => void openEdit(row)} size="small" variant="secondary"><Pencil aria-hidden="true" className="size-4" />Edit</Button>
-        <Button disabled={deletingId !== null} onClick={() => void deleteUser(row)} size="small" variant="danger"><Trash2 aria-hidden="true" className="size-4" />{deletingId === row.id ? 'Menghapus…' : 'Hapus'}</Button>
-      </div>
-    ) },
-  ]
-
   return (
     <>
       <Card aria-label="Pengelolaan pengguna" description="Data dan perubahan dimuat langsung dari API Laravel." headerAction={<Button onClick={openCreate}>Tambah Pengguna</Button>} title="Daftar Pengguna">
@@ -180,7 +173,40 @@ export default function AdminUserManager() {
           <div><label className="mb-1.5 block text-sm font-medium text-slate-800" htmlFor="user-role-filter">Filter role</label><select className="block min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm" id="user-role-filter" onChange={(event) => { setRole(event.target.value); setPage(1) }} value={role}><option value="">Semua role</option><option value="siswa">Siswa</option><option value="guru">Guru</option><option value="admin">Admin</option></select></div>
           <div className="flex items-end"><Button type="submit" variant="secondary">Cari</Button></div>
         </form>
-        {loading ? <p aria-live="polite" className="py-8 text-center text-sm text-slate-500">Memuat pengguna…</p> : !error && <Table caption="Daftar pengguna dari Laravel" columns={columns} emptyMessage="Tidak ada pengguna yang cocok." getRowKey={(row) => row.id} rows={users} />}
+        {loading ? <p aria-live="polite" className="py-8 text-center text-sm text-slate-500">Memuat pengguna…</p> : !error && users.length === 0 ? (
+          <div className="rounded-lg border border-dashed border-slate-300 px-5 py-10 text-center">
+            <UserRound aria-hidden="true" className="mx-auto size-8 text-slate-400" />
+            <p className="mt-3 font-medium text-slate-700">Tidak ada pengguna yang cocok</p>
+            <p className="mt-1 text-sm text-slate-500">Ubah kata kunci atau filter role untuk melihat hasil lain.</p>
+          </div>
+        ) : !error && (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {users.map((row) => (
+              <article className="flex min-h-56 flex-col rounded-lg border border-slate-200 p-4" key={row.id}>
+                <div className="flex items-start gap-3">
+                  <span className={`grid size-11 shrink-0 place-items-center rounded-full ${row.role === 'guru' ? 'bg-violet-50 text-violet-800' : row.role === 'admin' ? 'bg-amber-50 text-amber-800' : 'bg-teal-50 text-teal-800'}`}>
+                    {row.role === 'guru' ? <GraduationCap aria-hidden="true" className="size-5" /> : <UserRound aria-hidden="true" className="size-5" />}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="truncate font-bold text-slate-900">{row.nama}</h3>
+                    <p className="mt-1 break-all text-sm text-slate-600">{row.email}</p>
+                  </div>
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${row.role === 'guru' ? 'bg-violet-50 text-violet-800' : row.role === 'admin' ? 'bg-amber-50 text-amber-800' : 'bg-teal-50 text-teal-800'}`}>{row.role}</span>
+                </div>
+                <div className="mt-4 rounded-lg bg-slate-50 p-3 text-sm">
+                  <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{row.role === 'siswa' ? 'NIS' : row.role === 'guru' ? 'NIK' : 'Akun'}</p>
+                  <p className="mt-1 font-semibold text-slate-800">{row.role === 'siswa' ? row.nis || 'Belum diisi' : row.role === 'guru' ? row.nik || 'Belum diisi' : 'Administrator'}</p>
+                </div>
+                <div className="mt-auto flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+                  {row.role === 'admin' ? <p className="text-xs text-slate-500">Akun admin tidak dikelola di halaman ini.</p> : <>
+                    <Button disabled={deletingId !== null} onClick={() => void openEdit(row)} size="small" variant="secondary"><Pencil aria-hidden="true" className="size-4" />Edit</Button>
+                    <Button disabled={deletingId !== null} onClick={() => void deleteUser(row)} size="small" variant="danger"><Trash2 aria-hidden="true" className="size-4" />{deletingId === row.id ? 'Menghapus…' : 'Hapus'}</Button>
+                  </>}
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
         {meta && !loading && meta.last_page > 1 && <div className="mt-4 flex items-center justify-between gap-3 text-sm text-slate-600"><span>Halaman {meta.current_page} dari {meta.last_page} · {meta.total} pengguna</span><div className="flex gap-2"><Button disabled={page <= 1} onClick={() => setPage((current) => current - 1)} size="small" variant="secondary">Sebelumnya</Button><Button disabled={page >= meta.last_page} onClick={() => setPage((current) => current + 1)} size="small" variant="secondary">Berikutnya</Button></div></div>}
       </Card>
 

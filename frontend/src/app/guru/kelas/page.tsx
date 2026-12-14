@@ -11,13 +11,12 @@ const navigationItems: SidebarItem[] = [
   { label: 'Ujian', icon: 'exams', href: '/guru/ujian' },
 ]
 
-// Halaman Guru menggunakan komponen daftar yang hanya menyediakan aksi salin kode.
 export default function TeacherClassesPage() {
   return (
     <DashboardLayout navigationItems={navigationItems} pageTitle="Kelas Guru">
       <div className="mx-auto max-w-5xl">
         <p className="mb-5 text-sm leading-6 text-slate-600">
-          Kelas dan kode kelas berasal langsung dari API Laravel.
+          Kelola informasi kelas dan gunakan kode kelas untuk mengundang siswa.
         </p>
 
         <TeacherClassList />

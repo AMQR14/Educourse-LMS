@@ -1,16 +1,18 @@
 'use client'
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import Link from 'next/link'
+import { CalendarClock, ClipboardList, Pencil, Trash2 } from 'lucide-react'
 import { ApiError, apiRequest, saveDownload } from '@/lib/api'
 import type { ApiItem, ApiList, Kelas, Pengumpulan, Tugas } from '@/lib/lms'
 import { formatDate } from '@/lib/lms'
 import Button from '@/components/ui/Button'
 import Card from '@/components/ui/Card'
+import { useConfirm } from '@/components/ui/ConfirmDialogProvider'
 import Input from '@/components/ui/Input'
 import Modal from '@/components/ui/Modal'
-import Table, { type TableColumn } from '@/components/ui/Table'
 
-type TaskRow = Tugas & { namaKelas: string }
+type TaskRow = Tugas & { namaKelas: string; status: 'Belum dikumpulkan' | 'Terkumpul' | 'Terkumpul terlambat' | 'Dinilai' | 'Dinilai · terlambat dikumpulkan' | 'Aktif' | 'Tenggat lewat' }
 type TaskForm = { judul: string; deskripsi: string; deadline: string; nilai_maks: string }
 
 const emptyForm: TaskForm = { judul: '', deskripsi: '', deadline: '', nilai_maks: '100' }
@@ -21,6 +23,7 @@ function errorMessage(error: unknown): string {
 }
 
 export default function TaskWorkspace({ role }: { role: 'guru' | 'siswa' }) {
+  const confirm = useConfirm()
   const isTeacher = role === 'guru'
   const [classes, setClasses] = useState<Kelas[]>([])
   const [tasks, setTasks] = useState<TaskRow[]>([])
@@ -41,6 +44,10 @@ export default function TaskWorkspace({ role }: { role: 'guru' | 'siswa' }) {
   const [answer, setAnswer] = useState('')
   const [submissionFile, setSubmissionFile] = useState<File | null>(null)
   const [gradeValues, setGradeValues] = useState<Record<number, { nilai: string; catatan: string }>>({})
+  const [classFilter, setClassFilter] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
+  const [requestedTaskId, setRequestedTaskId] = useState<number | null>(null)
+  const [queryTaskHandled, setQueryTaskHandled] = useState(false)
 
   const loadTasks = useCallback(async () => {
     setLoading(true)
@@ -50,7 +57,17 @@ export default function TaskWorkspace({ role }: { role: 'guru' | 'siswa' }) {
       setClasses(classResponse.data)
       const resultLists = await Promise.all(classResponse.data.map(async (kelas) => {
         const response = await apiRequest<ApiList<Tugas>>(`/kelas/${kelas.id}/tugas`)
-        return response.data.map((tugas) => ({ ...tugas, namaKelas: kelas.nama }))
+        return Promise.all(response.data.map(async (tugas) => {
+          let status: TaskRow['status'] = tugas.tenggat && new Date(tugas.tenggat).getTime() < Date.now() ? 'Tenggat lewat' : 'Aktif'
+          if (!isTeacher) {
+            const submission = await apiRequest<ApiItem<Pengumpulan | null>>(`/tugas/${tugas.id}/submission`)
+            status = submission.data
+              ? submission.data.nilai !== null ? submission.data.terlambat ? 'Dinilai · terlambat dikumpulkan' : 'Dinilai'
+                : submission.data.terlambat ? 'Terkumpul terlambat' : 'Terkumpul'
+              : status === 'Tenggat lewat' ? 'Tenggat lewat' : 'Belum dikumpulkan'
+          }
+          return { ...tugas, namaKelas: kelas.nama, status }
+        }))
       }))
       setTasks(resultLists.flat())
       setClassId((current) => current || classResponse.data[0]?.id.toString() || '')
@@ -59,11 +76,16 @@ export default function TaskWorkspace({ role }: { role: 'guru' | 'siswa' }) {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [isTeacher])
 
   useEffect(() => { void loadTasks() }, [loadTasks])
 
-  async function openTask(row: TaskRow) {
+  useEffect(() => {
+    const taskId = Number(new URLSearchParams(window.location.search).get('task'))
+    if (Number.isInteger(taskId) && taskId > 0) setRequestedTaskId(taskId)
+  }, [])
+
+  const openTask = useCallback(async (row: TaskRow) => {
     setSelected(row)
     setTaskDetail(null)
     setSubmissions([])
@@ -85,7 +107,15 @@ export default function TaskWorkspace({ role }: { role: 'guru' | 'siswa' }) {
     } finally {
       setDetailLoading(false)
     }
-  }
+  }, [isTeacher])
+
+  useEffect(() => {
+    if (loading || !requestedTaskId || queryTaskHandled) return
+    const requestedTask = tasks.find((task) => task.id === requestedTaskId)
+    if (!requestedTask) return
+    setQueryTaskHandled(true)
+    void openTask(requestedTask)
+  }, [loading, openTask, queryTaskHandled, requestedTaskId, tasks])
 
   function openCreate() {
     setEditing(null)
@@ -139,7 +169,12 @@ export default function TaskWorkspace({ role }: { role: 'guru' | 'siswa' }) {
   }
 
   async function deleteTask(task: TaskRow) {
-    if (!window.confirm(`Hapus tugas “${task.judul}”?`)) return
+    if (!await confirm({
+      title: 'Hapus tugas?',
+      message: `Tugas “${task.judul}” akan dihapus.`,
+      confirmLabel: 'Hapus tugas',
+      tone: 'danger',
+    })) return
     setError(null)
     try {
       const response = await apiRequest<{ message: string }>(`/kelas/${task.kelas_id}/tugas/${task.id}`, { method: 'DELETE' })
@@ -198,13 +233,10 @@ export default function TaskWorkspace({ role }: { role: 'guru' | 'siswa' }) {
     catch (downloadError) { setError(errorMessage(downloadError)) }
   }
 
-  const columns: TableColumn<TaskRow>[] = [
-    { key: 'judul', header: 'Judul tugas', cell: (row) => row.judul },
-    { key: 'kelas', header: 'Kelas', cell: (row) => row.namaKelas },
-    { key: 'deadline', header: 'Tenggat', cell: (row) => formatDate(row.tenggat) },
-    { key: 'maks', header: 'Nilai maksimal', cell: (row) => row.nilai_maks },
-    { key: 'aksi', header: 'Aksi', cell: (row) => <div className="flex flex-wrap gap-2"><Button onClick={() => void openTask(row)} size="small" variant="secondary">Detail</Button>{isTeacher && <><Button onClick={() => openEdit(row)} size="small" variant="quiet">Edit</Button><Button onClick={() => void deleteTask(row)} size="small" variant="quiet">Hapus</Button></>}</div> },
-  ]
+  const filteredTasks = tasks.filter((task) => (
+    (!classFilter || task.kelas_id.toString() === classFilter) &&
+    (!statusFilter || task.status === statusFilter)
+  ))
 
   return (
     <div className="space-y-5">
@@ -216,7 +248,33 @@ export default function TaskWorkspace({ role }: { role: 'guru' | 'siswa' }) {
         </label>
       </Card>}
       <Card aria-label="Daftar tugas" title={isTeacher ? 'Daftar tugas' : 'Tugas dari kelas saya'}>
-        {loading ? <p className="py-8 text-center text-sm text-slate-500">Memuat tugas…</p> : <Table caption="Daftar tugas" columns={columns} emptyMessage="Belum ada tugas." getRowKey={(row) => row.id} rows={tasks} />}
+        <div className="mb-4 grid gap-3 sm:grid-cols-2">
+          <label className="block text-sm font-medium text-slate-800" htmlFor="task-filter-class">Filter kelas<select className="mt-1.5 block min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm" id="task-filter-class" onChange={(event) => setClassFilter(event.target.value)} value={classFilter}><option value="">Semua kelas</option>{classes.map((kelas) => <option key={kelas.id} value={kelas.id}>{kelas.nama}</option>)}</select></label>
+          <label className="block text-sm font-medium text-slate-800" htmlFor="task-filter-status">Filter status<select className="mt-1.5 block min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm" id="task-filter-status" onChange={(event) => setStatusFilter(event.target.value)} value={statusFilter}><option value="">Semua status</option>{(isTeacher ? ['Aktif', 'Tenggat lewat'] : ['Belum dikumpulkan', 'Terkumpul', 'Terkumpul terlambat', 'Dinilai', 'Dinilai · terlambat dikumpulkan']).map((status) => <option key={status} value={status}>{status}</option>)}</select></label>
+        </div>
+        {loading ? <p className="py-8 text-center text-sm text-slate-500">Memuat tugas…</p> : filteredTasks.length === 0 ? <div className="rounded-lg border border-dashed border-slate-300 px-5 py-10 text-center"><ClipboardList aria-hidden="true" className="mx-auto size-8 text-slate-400" /><p className="mt-3 font-medium text-slate-700">{tasks.length ? 'Tidak ada tugas yang cocok' : 'Belum ada tugas'}</p><p className="mt-1 text-sm text-slate-500">{tasks.length ? 'Ubah filter untuk melihat tugas lainnya.' : isTeacher ? 'Buat tugas pertama untuk kelas Anda.' : 'Tugas dari Guru akan muncul di sini.'}</p></div> : (
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {filteredTasks.map((task) => (
+              <article className="flex min-h-56 flex-col rounded-lg border border-slate-200 p-4" key={task.id}>
+                <div className="flex items-start justify-between gap-3">
+                  <span className="grid size-10 place-items-center rounded-lg bg-amber-50 text-amber-700"><ClipboardList aria-hidden="true" className="size-5" /></span>
+                  <span className={`max-w-48 truncate rounded-full px-2.5 py-1 text-xs font-semibold ${task.status === 'Dinilai' || task.status === 'Terkumpul' ? 'bg-emerald-50 text-emerald-800' : task.status === 'Dinilai · terlambat dikumpulkan' ? 'bg-amber-50 text-amber-800' : task.status === 'Tenggat lewat' || task.status === 'Terkumpul terlambat' ? 'bg-red-50 text-red-800' : 'bg-slate-100 text-slate-600'}`}>{task.status}</span>
+                </div>
+                <h3 className="mt-4 text-lg font-bold text-slate-900">{task.judul}</h3>
+                {isTeacher ? <p className="mt-1 text-xs font-semibold text-teal-700">{task.namaKelas}</p> : <Link className="mt-1 inline-block text-xs font-semibold text-teal-800 hover:underline" href={`/siswa/kelas/${task.kelas_id}`}>{task.namaKelas}</Link>}
+                <p className="mt-2 flex items-center gap-2 text-sm text-slate-600"><CalendarClock aria-hidden="true" className="size-4" />{formatDate(task.tenggat)}</p>
+                <p className="mt-2 text-xs font-medium text-slate-500">Nilai maksimal: {task.nilai_maks}</p>
+                <div className="mt-auto flex flex-wrap gap-2 pt-5">
+                  <Button onClick={() => void openTask(task)} size="small" variant="secondary">Lihat detail</Button>
+                  {isTeacher && <>
+                    <Button aria-label={`Edit tugas ${task.judul}`} onClick={() => openEdit(task)} size="small" variant="quiet"><Pencil aria-hidden="true" className="size-4" />Edit</Button>
+                    <Button aria-label={`Hapus tugas ${task.judul}`} onClick={() => void deleteTask(task)} size="small" variant="quiet"><Trash2 aria-hidden="true" className="size-4" />Hapus</Button>
+                  </>}
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
       </Card>
 
       <Modal description="Field dan file dikirim sesuai kontrak API tugas." footer={(
@@ -233,16 +291,146 @@ export default function TaskWorkspace({ role }: { role: 'guru' | 'siswa' }) {
         </form>
       </Modal>
 
-      <Modal description={selected?.namaKelas ?? 'Detail tugas'} footer={<Button onClick={() => setSelected(null)} variant="secondary">Tutup</Button>} isOpen={Boolean(selected)} onClose={() => setSelected(null)} title={selected?.judul ?? 'Detail tugas'}>
-        {detailLoading ? <p>Memuat detail tugas…</p> : taskDetail && <div className="space-y-4">
-          <p className="whitespace-pre-wrap text-sm text-slate-700">{taskDetail.text || 'Tidak ada deskripsi.'}</p>
-          <p className="text-sm text-slate-600">Tenggat: {formatDate(taskDetail.tenggat)} · Nilai maksimal: {taskDetail.nilai_maks}</p>
-          {taskDetail.file && <Button onClick={() => selected && void downloadTask(selected)} size="small" variant="secondary">Unduh lampiran tugas</Button>}
-          {isTeacher ? <section className="space-y-3 border-t pt-4"><h3 className="font-semibold">Pengumpulan siswa ({submissions.length})</h3>{submissions.length === 0 ? <p className="text-sm text-slate-500">Belum ada pengumpulan.</p> : submissions.map((submission) => {
-            const values = gradeValues[submission.id] ?? { nilai: submission.nilai === null ? '' : String(submission.nilai), catatan: submission.catatan ?? '' }
-            return <article className="rounded-lg border border-slate-200 p-3" key={submission.id}><p className="font-medium">{submission.siswa?.nama ?? `Siswa #${submission.user_id}`}</p><p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">{submission.jawaban || 'Tidak ada jawaban teks.'}</p><p className="mt-1 text-xs text-slate-500">{submission.submitted_at ? formatDate(submission.submitted_at) : 'Belum dikirim'}{submission.terlambat ? ' · Terlambat' : ''}</p>{submission.file && <Button className="mt-2" onClick={() => void downloadSubmission(submission)} size="small" variant="secondary">Unduh file jawaban</Button>}<div className="mt-3 grid gap-2 sm:grid-cols-[8rem_1fr_auto]"><Input id={`grade-${submission.id}`} label={`Nilai (maks. ${selected?.nilai_maks})`} max={selected?.nilai_maks} min={0} onChange={(event) => setGradeValues((current) => ({ ...current, [submission.id]: { ...values, nilai: event.target.value } }))} type="number" value={values.nilai} /><Input id={`feedback-${submission.id}`} label="Catatan" onChange={(event) => setGradeValues((current) => ({ ...current, [submission.id]: { ...values, catatan: event.target.value } }))} value={values.catatan} /><Button className="self-end" disabled={working || !values.nilai} onClick={() => void gradeSubmission(submission)} size="small">Simpan nilai</Button></div></article>
-          })}</section> : <section className="space-y-3 border-t pt-4"><h3 className="font-semibold">Pengumpulan saya</h3>{mySubmission ? <div className="rounded-lg bg-slate-50 p-3 text-sm"><p>Status: {mySubmission.nilai !== null ? 'Sudah dinilai' : mySubmission.terlambat ? 'Terkumpul terlambat' : 'Sudah terkumpul'}</p><p>Waktu: {formatDate(mySubmission.submitted_at)}</p><p>Nilai: {mySubmission.nilai ?? 'Belum dinilai'}</p>{mySubmission.catatan && <p>Catatan Guru: {mySubmission.catatan}</p>}{mySubmission.file && <Button className="mt-2" onClick={() => void downloadSubmission(mySubmission)} size="small" variant="secondary">Unduh file saya</Button>}</div> : <p className="text-sm text-slate-500">Tugas belum dikumpulkan.</p>}<form className="space-y-3" onSubmit={submitWork}><label className="block text-sm font-medium" htmlFor="task-answer">Jawaban<textarea className="mt-1 block min-h-24 w-full rounded-md border border-slate-300 p-3" id="task-answer" onChange={(event) => setAnswer(event.target.value)} value={answer} /></label><label className="block text-sm font-medium" htmlFor="submission-file">File jawaban (opsional, maks. 10 MB)<input className="mt-1 block w-full text-sm" id="submission-file" onChange={(event) => setSubmissionFile(event.target.files?.[0] ?? null)} type="file" /></label><Button disabled={working} type="submit">{working ? 'Mengirim…' : mySubmission ? 'Kirim ulang' : 'Kumpulkan tugas'}</Button></form></section>}
-        </div>}
+      <Modal
+        description={selected?.namaKelas ?? 'Detail tugas'}
+        footer={
+          <>
+            <Button onClick={() => setSelected(null)} variant="secondary">Tutup</Button>
+            {!isTeacher && taskDetail && (
+              <Button disabled={working} form="task-submission-form" type="submit">
+                {working ? 'Mengirim…' : mySubmission ? 'Kirim ulang' : 'Kumpulkan tugas'}
+              </Button>
+            )}
+          </>
+        }
+        isOpen={Boolean(selected)}
+        onClose={() => setSelected(null)}
+        size="xl"
+        title={selected?.judul ?? 'Detail tugas'}
+      >
+        {detailLoading ? (
+          <p className="py-8 text-center text-sm text-slate-500">Memuat detail tugas…</p>
+        ) : taskDetail ? (
+          <div className="space-y-5">
+            {error && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">{error}</p>}
+            <section className="rounded-xl border border-slate-200 bg-white p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-900">Informasi tugas</h3>
+                  <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">{taskDetail.text || 'Tidak ada deskripsi.'}</p>
+                </div>
+                {taskDetail.file && (
+                  <Button onClick={() => selected && void downloadTask(selected)} size="small" variant="secondary">
+                    Unduh lampiran tugas
+                  </Button>
+                )}
+              </div>
+              <dl className="mt-4 grid gap-3 sm:grid-cols-2">
+                <div className="rounded-lg bg-slate-50 px-3 py-2">
+                  <dt className="text-xs font-medium text-slate-500">Tenggat</dt>
+                  <dd className="mt-1 text-sm font-semibold text-slate-800">{formatDate(taskDetail.tenggat)}</dd>
+                </div>
+                <div className="rounded-lg bg-slate-50 px-3 py-2">
+                  <dt className="text-xs font-medium text-slate-500">Nilai maksimal</dt>
+                  <dd className="mt-1 text-sm font-semibold text-slate-800">{taskDetail.nilai_maks}</dd>
+                </div>
+              </dl>
+            </section>
+
+            {isTeacher ? (
+              <section className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-semibold text-slate-900">Pengumpulan siswa</h3>
+                  <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">{submissions.length} pengumpulan</span>
+                </div>
+                {submissions.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-center text-sm text-slate-500">Belum ada pengumpulan untuk tugas ini.</p>
+                ) : submissions.map((submission) => {
+                  const values = gradeValues[submission.id] ?? { nilai: submission.nilai === null ? '' : String(submission.nilai), catatan: submission.catatan ?? '' }
+                  return (
+                    <article className="space-y-4 rounded-xl border border-slate-200 p-4" key={submission.id}>
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                          <h4 className="font-semibold text-slate-900">{submission.siswa?.nama ?? `Siswa #${submission.user_id}`}</h4>
+                          <p className="mt-1 text-xs text-slate-500">
+                            {submission.submitted_at ? formatDate(submission.submitted_at) : 'Belum dikirim'}
+                            {submission.terlambat ? ' · Terlambat' : ''}
+                          </p>
+                        </div>
+                        {submission.nilai !== null && <span className="rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-800">{submission.nilai} / {selected?.nilai_maks}</span>}
+                      </div>
+                      <p className="whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-sm leading-6 text-slate-700">{submission.jawaban || 'Tidak ada jawaban teks.'}</p>
+                      {submission.file && <Button onClick={() => void downloadSubmission(submission)} size="small" variant="secondary">Unduh file jawaban</Button>}
+                      <div className="grid gap-3 sm:grid-cols-[minmax(8rem,0.6fr)_minmax(0,1.4fr)]">
+                        <Input id={`grade-${submission.id}`} label={`Nilai (maks. ${selected?.nilai_maks})`} max={selected?.nilai_maks} min={0} onChange={(event) => setGradeValues((current) => ({ ...current, [submission.id]: { ...values, nilai: event.target.value } }))} type="number" value={values.nilai} />
+                        <Input id={`feedback-${submission.id}`} label="Catatan" onChange={(event) => setGradeValues((current) => ({ ...current, [submission.id]: { ...values, catatan: event.target.value } }))} value={values.catatan} />
+                      </div>
+                      <div className="flex justify-end">
+                        <Button disabled={working || !values.nilai} onClick={() => void gradeSubmission(submission)} size="small">Simpan nilai</Button>
+                      </div>
+                    </article>
+                  )
+                })}
+              </section>
+            ) : (
+              <div className="grid gap-5 lg:grid-cols-2">
+                <section className="space-y-3 rounded-xl border border-slate-200 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-semibold text-slate-900">Pengumpulan saya</h3>
+                    {mySubmission && (
+                      <span className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                        mySubmission.nilai !== null && !mySubmission.terlambat
+                          ? 'bg-emerald-50 text-emerald-800'
+                          : mySubmission.terlambat
+                            ? 'bg-amber-50 text-amber-800'
+                            : 'bg-sky-50 text-sky-800'
+                      }`}>
+                        {mySubmission.nilai !== null
+                          ? mySubmission.terlambat ? 'Dinilai · terlambat dikumpulkan' : 'Sudah dinilai'
+                          : mySubmission.terlambat ? 'Terkumpul terlambat' : 'Sudah terkumpul'}
+                      </span>
+                    )}
+                  </div>
+                  {mySubmission ? (
+                    <>
+                      <dl className="grid gap-3 sm:grid-cols-2">
+                        <div className="rounded-lg bg-slate-50 px-3 py-2">
+                          <dt className="text-xs font-medium text-slate-500">Waktu dikumpulkan</dt>
+                          <dd className="mt-1 text-sm font-medium text-slate-800">{formatDate(mySubmission.submitted_at)}</dd>
+                        </div>
+                        <div className="rounded-lg bg-slate-50 px-3 py-2">
+                          <dt className="text-xs font-medium text-slate-500">Nilai</dt>
+                          <dd className="mt-1 text-sm font-semibold text-slate-800">{mySubmission.nilai !== null ? `${mySubmission.nilai} / ${taskDetail.nilai_maks}` : 'Belum dinilai'}</dd>
+                        </div>
+                      </dl>
+                      {mySubmission.catatan && <p className="rounded-lg border border-slate-200 p-3 text-sm text-slate-700"><span className="font-semibold">Catatan guru:</span> {mySubmission.catatan}</p>}
+                      {mySubmission.file && <Button onClick={() => void downloadSubmission(mySubmission)} size="small" variant="secondary">Unduh file saya</Button>}
+                    </>
+                  ) : (
+                    <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">Tugas belum dikumpulkan.</p>
+                  )}
+                </section>
+
+                <form className="space-y-4 rounded-xl border border-slate-200 p-4" id="task-submission-form" onSubmit={submitWork}>
+                  <div>
+                    <h3 className="font-semibold text-slate-900">{mySubmission ? 'Kirim ulang tugas' : 'Kumpulkan tugas'}</h3>
+                    <p className="mt-1 text-sm text-slate-500">Isi jawaban atau lampirkan file untuk dikumpulkan.</p>
+                  </div>
+                  <label className="block text-sm font-medium text-slate-800" htmlFor="task-answer">
+                    Jawaban
+                    <textarea className="mt-2 block min-h-32 w-full rounded-lg border border-slate-300 bg-white p-3 font-normal focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20" id="task-answer" onChange={(event) => setAnswer(event.target.value)} value={answer} />
+                  </label>
+                  <label className="block text-sm font-medium text-slate-800" htmlFor="submission-file">
+                    File jawaban <span className="font-normal text-slate-500">(opsional, maks. 10 MB)</span>
+                    <input className="mt-2 block w-full rounded-lg border border-slate-200 bg-slate-50 p-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-white file:px-3 file:py-1.5 file:font-medium file:text-slate-700" id="submission-file" onChange={(event) => setSubmissionFile(event.target.files?.[0] ?? null)} type="file" />
+                  </label>
+                </form>
+              </div>
+            )}
+          </div>
+        ) : (
+          <p className="py-8 text-center text-sm text-slate-500">{error || 'Detail tugas tidak tersedia.'}</p>
+        )}
       </Modal>
     </div>
   )

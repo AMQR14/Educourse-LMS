@@ -7,6 +7,7 @@ const navigationItems: SidebarItem[] = [
   { label: 'Ringkasan', icon: 'dashboard', href: '/admin' },
   { label: 'Pengguna', icon: 'users', href: '/admin/pengguna' },
   { label: 'Kelas', icon: 'classes', href: '/admin/kelas' },
+  { label: 'Aktivitas', icon: 'users', href: '/admin/aktivitas' },
 ]
 
 // Route ini menata layout Admin dan memuat UI pengelolaan kelas yang interaktif.

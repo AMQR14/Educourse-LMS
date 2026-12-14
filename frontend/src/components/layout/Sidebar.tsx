@@ -68,15 +68,15 @@ function SidebarNavigation({ items, currentPath, onNavigate, onClose }: Navigati
       </div>
 
       <nav aria-label="Navigasi utama" className="flex-1 px-3 py-6">
-        <p className="px-3 pb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">Menu</p>
+        <p className="px-3 pb-3 text-xs font-semibold uppercase tracking-wider text-white/85">Menu</p>
         <ul className="space-y-1">
           {items.map((item) => {
             const Icon = iconByName[item.icon]
             const isAvailable = Boolean(item.href) && !item.disabled
             const isActive = isAvailable && currentPath === item.href
-            const itemClassName = `flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm transition-colors ${
+            const itemClassName = `flex min-h-11 w-full items-center gap-3 rounded-tr-lg rounded-br-lg px-3 text-left text-sm transition-colors ${
               isActive
-                ? 'border-l-[3px] border-l-amber-400 bg-white/12 font-semibold text-white'
+                ? 'border-l-[5px] border-l-amber-400 bg-white/12 font-semibold text-white'
                 : isAvailable
                   ? 'text-white/85 hover:bg-white/8 hover:text-white'
                   : 'cursor-not-allowed text-white/55'

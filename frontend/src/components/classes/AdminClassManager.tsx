@@ -1,13 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { Archive, BookOpen, Pencil, UserRound } from 'lucide-react'
 import { ApiError, apiRequest } from '@/lib/api'
 import type { ApiItem, ApiList, Kelas, Paginated, UserRecord } from '@/lib/lms'
 import Button from '@/components/ui/Button'
 import Card from '@/components/ui/Card'
+import { useConfirm } from '@/components/ui/ConfirmDialogProvider'
 import Input from '@/components/ui/Input'
 import Modal from '@/components/ui/Modal'
-import Table, { type TableColumn } from '@/components/ui/Table'
 
 type ClassFormValues = { nama: string; deskripsi: string; guru_id: string }
 
@@ -17,6 +18,7 @@ function messageFrom(error: unknown): string {
 }
 
 export default function AdminClassManager() {
+  const confirm = useConfirm()
   const [classes, setClasses] = useState<Kelas[]>([])
   const [teachers, setTeachers] = useState<UserRecord[]>([])
   const [loading, setLoading] = useState(true)
@@ -26,6 +28,7 @@ export default function AdminClassManager() {
   const [activeClass, setActiveClass] = useState<Kelas | null>(null)
   const [isOpen, setIsOpen] = useState(false)
   const [values, setValues] = useState<ClassFormValues>({ nama: '', deskripsi: '', guru_id: '' })
+  const [search, setSearch] = useState('')
 
   const loadData = useCallback(async () => {
     setLoading(true)
@@ -108,7 +111,12 @@ export default function AdminClassManager() {
   }
 
   async function archiveClass(kelas: Kelas) {
-    if (!window.confirm(`Arsipkan kelas “${kelas.nama}”?`)) return
+    if (!await confirm({
+      title: 'Arsipkan kelas?',
+      message: `Kelas “${kelas.nama}” akan diarsipkan.`,
+      confirmLabel: 'Arsipkan',
+      tone: 'danger',
+    })) return
     setError(null)
     setNotice(null)
     try {
@@ -120,26 +128,50 @@ export default function AdminClassManager() {
     }
   }
 
-  const columns: TableColumn<Kelas>[] = [
-    { key: 'nama', header: 'Nama kelas', cell: (row) => row.nama },
-    { key: 'deskripsi', header: 'Deskripsi', cell: (row) => row.deskripsi || '—' },
-    { key: 'guru', header: 'Guru pengampu', cell: (row) => row.guru?.nama ?? teachers.find((teacher) => teacher.id === row.guru_id)?.nama ?? 'Belum ditugaskan' },
-    { key: 'kode', header: 'Kode kelas', cell: (row) => <span className="font-mono font-semibold">{row.kode}</span> },
-    { key: 'actions', header: 'Aksi', cell: (row) => (
-      <div className="flex gap-2">
-        <Button onClick={() => openEdit(row)} size="small" variant="secondary">Edit</Button>
-        <Button onClick={() => void archiveClass(row)} size="small" variant="quiet">Arsipkan</Button>
-      </div>
-    ) },
-  ]
+  const visibleClasses = classes.filter((kelas) => {
+    const teacherName = kelas.guru?.nama ?? teachers.find((teacher) => teacher.id === kelas.guru_id)?.nama ?? ''
+    return `${kelas.nama} ${kelas.deskripsi ?? ''} ${teacherName} ${kelas.kode}`
+      .toLowerCase()
+      .includes(search.trim().toLowerCase())
+  })
 
   return (
     <>
       <Card aria-label="Pengelolaan kelas oleh Admin" description="Kode kelas dibuat otomatis oleh backend." headerAction={<Button onClick={openCreate}>Tambah Kelas</Button>} title="Semua kelas">
         {error && <p aria-live="polite" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">{error}</p>}
         {notice && <p aria-live="polite" className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
-        {loading ? <p className="py-8 text-center text-sm text-slate-500">Memuat kelas…</p> : (
-          <Table caption="Daftar seluruh kelas" columns={columns} emptyMessage="Belum ada kelas." getRowKey={(row) => row.id} rows={classes} />
+        {!loading && classes.length > 0 && <div className="mb-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+          <Input id="class-search" label="Cari kelas" onChange={(event) => setSearch(event.target.value)} placeholder="Nama kelas, Guru, kode" value={search} />
+          <p className="pb-2 text-sm text-slate-500">{classes.length} kelas · {classes.filter((kelas) => kelas.guru_id !== null).length} ditugaskan</p>
+        </div>}
+        {loading ? <p className="py-8 text-center text-sm text-slate-500">Memuat kelas…</p> : visibleClasses.length === 0 ? (
+          <div className="rounded-lg border border-dashed border-slate-300 px-5 py-10 text-center">
+            <BookOpen aria-hidden="true" className="mx-auto size-8 text-slate-400" />
+            <p className="mt-3 font-medium text-slate-700">{classes.length ? 'Tidak ada kelas yang cocok' : 'Belum ada kelas'}</p>
+            <p className="mt-1 text-sm text-slate-500">{classes.length ? 'Ubah pencarian untuk menemukan kelas.' : 'Buat kelas baru untuk mulai mengatur pembelajaran.'}</p>
+          </div>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {visibleClasses.map((kelas) => {
+              const teacherName = kelas.guru?.nama ?? teachers.find((teacher) => teacher.id === kelas.guru_id)?.nama ?? 'Belum ditugaskan'
+              return (
+                <article className="flex min-h-60 flex-col rounded-lg border border-slate-200 p-4" key={kelas.id}>
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="grid size-10 place-items-center rounded-lg bg-teal-50 text-teal-800"><BookOpen aria-hidden="true" className="size-5" /></span>
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${kelas.guru_id ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}`}>{kelas.guru_id ? 'Aktif' : 'Belum ditugaskan'}</span>
+                  </div>
+                  <h3 className="mt-4 text-lg font-bold text-slate-900">{kelas.nama}</h3>
+                  <p className="mt-2 line-clamp-2 min-h-10 text-sm leading-5 text-slate-600">{kelas.deskripsi || 'Tidak ada deskripsi kelas.'}</p>
+                  <p className="mt-3 flex items-center gap-2 text-sm text-slate-600"><UserRound aria-hidden="true" className="size-4" />{teacherName}</p>
+                  <p className="mt-3 font-mono text-sm font-bold tracking-wider text-slate-700">Kode {kelas.kode}</p>
+                  <div className="mt-auto flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+                    <Button onClick={() => openEdit(kelas)} size="small" variant="secondary"><Pencil aria-hidden="true" className="size-4" />Edit</Button>
+                    <Button onClick={() => void archiveClass(kelas)} size="small" variant="quiet"><Archive aria-hidden="true" className="size-4" />Arsipkan</Button>
+                  </div>
+                </article>
+              )
+            })}
+          </div>
         )}
       </Card>
       <Modal description={activeClass ? 'Perbarui informasi dan penugasan guru.' : 'Pilih Guru yang belum ditugaskan ke kelas lain.'} footer={(

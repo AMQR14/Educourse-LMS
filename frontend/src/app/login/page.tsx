@@ -19,7 +19,7 @@ export default function LoginPage() {
       <section className="flex min-h-[66vh] items-center justify-center bg-slate-50 px-5 py-10 sm:px-8 md:min-h-screen">
         <div className="w-full max-w-md rounded-lg border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
           <div className="mb-7 md:hidden"><Brand /></div>
-          <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-amber-800">Selamat datang kembali</p>
+          <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-amber-400">Selamat datang kembali</p>
           <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-900" id="login-title">Masuk ke akun Anda</h2>
           <p className="mt-2 text-sm leading-6 text-slate-600">Gunakan alamat email dan kata sandi yang terdaftar.</p>
           <LoginForm />
