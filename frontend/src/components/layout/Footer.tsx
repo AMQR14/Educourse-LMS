@@ -1,10 +1,15 @@
+"use client";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
+import path from "node:path";
 
 export default function Footer({ className = "" }: { className?: string }) {
+  let pathname = usePathname();
+
   return (
     <footer
-      className={`relative isolate flex min-h-24 flex-col justify-center gap-3 overflow-hidden rounded-2xl bg-blue-900 px-6 py-5 text-sm text-white sm:flex-row sm:items-center sm:justify-between sm:px-8 ${className}`}
+      className={`relative isolate flex min-h-24 flex-col justify-center gap-3 overflow-hidden ${pathname === "/" ? "rounded-2xl" : ""}  bg-blue-900 px-6 py-5 text-sm text-white sm:flex-row sm:items-center sm:justify-between sm:px-8 ${className}`}
     >
       <div
         aria-hidden="true"

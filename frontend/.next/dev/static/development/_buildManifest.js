@@ -5,6 +5,14 @@ self.__BUILD_MANIFEST = {
     "fallback": []
   },
   "sortedPages": [
+    "/AssignmentsPage",
+    "/ClassDetailPage",
+    "/ClassesPage",
+    "/ExamsPage",
+    "/LoginPage",
+    "/MaterialsPage",
+    "/OverviewPage",
+    "/PeoplePage",
     "/_app",
     "/_error"
   ]

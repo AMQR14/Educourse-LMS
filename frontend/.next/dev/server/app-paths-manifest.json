@@ -1,22 +1,8 @@
 {
   "/admin/aktivitas/page": "app/admin/aktivitas/page.js",
-  "/admin/kelas/page": "app/admin/kelas/page.js",
   "/admin/page": "app/admin/page.js",
   "/admin/pengguna/page": "app/admin/pengguna/page.js",
-  "/guru/kelas/page": "app/guru/kelas/page.js",
-  "/guru/materi/page": "app/guru/materi/page.js",
-  "/guru/page": "app/guru/page.js",
-  "/guru/tugas/page": "app/guru/tugas/page.js",
-  "/guru/ujian/[id]/page": "app/guru/ujian/[id]/page.js",
-  "/guru/ujian/[id]/soal/page": "app/guru/ujian/[id]/soal/page.js",
-  "/guru/ujian/page": "app/guru/ujian/page.js",
   "/login/page": "app/login/page.js",
   "/page": "app/page.js",
-  "/siswa/kelas/[id]/page": "app/siswa/kelas/[id]/page.js",
-  "/siswa/kelas/page": "app/siswa/kelas/page.js",
-  "/siswa/materi/page": "app/siswa/materi/page.js",
-  "/siswa/page": "app/siswa/page.js",
-  "/siswa/tugas/page": "app/siswa/tugas/page.js",
-  "/siswa/ujian/[id]/page": "app/siswa/ujian/[id]/page.js",
-  "/siswa/ujian/page": "app/siswa/ujian/page.js"
+  "/siswa/page": "app/siswa/page.js"
 }
