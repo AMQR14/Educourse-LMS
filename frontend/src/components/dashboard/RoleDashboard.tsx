@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { AlertTriangle, ArrowRight, BookOpen, CalendarClock, CheckCircle2, ClipboardCheck, FileQuestion, UserRound, UsersRound } from 'lucide-react'
-import { ApiError, apiRequest } from '@/lib/api'
+import { apiRequest } from '@/lib/api'
 import type { ApiItem, ApiList, HasilUjian, Kelas, Paginated, Pengumpulan, Tugas, Ujian } from '@/lib/lms'
 import { formatDate, formatExamDate, parseLocalDateTime } from '@/lib/lms'
 import Card from '@/components/ui/Card'
+import { LoadingSkeleton, SkeletonBlock } from '@/components/ui/Skeleton'
 
 type DashboardRole = 'admin' | 'guru' | 'siswa'
 type TeacherSubmissionRow = { id: number; tugasId: number; judul: string; namaKelas: string; namaSiswa: string; submitted_at: string | null }
@@ -123,9 +124,8 @@ export default function RoleDashboard({ role }: { role: DashboardRole }) {
             apiRequest<ApiList<Tugas>>(`/kelas/${kelas.id}/tugas`),
             apiRequest<ApiList<Ujian>>(`/kelas/${kelas.id}/ujian`),
           ])
-          const tasks = await Promise.all(taskResponse.data.map(async (task) => {
-            const response = await apiRequest<ApiItem<Pengumpulan | null>>(`/tugas/${task.id}/submission`)
-            const submission = response.data
+          const tasks = taskResponse.data.map((task) => {
+            const submission = task.pengumpulan?.[0] ?? null
             const isPastDeadline = Boolean(task.tenggat && new Date(task.tenggat).getTime() < Date.now())
             return {
               id: task.id,
@@ -138,18 +138,10 @@ export default function RoleDashboard({ role }: { role: DashboardRole }) {
               nilai: submission?.nilai === null || submission?.nilai === undefined ? null : Number(submission.nilai),
               nilaiMaks: task.nilai_maks,
             }
-          }))
-          const exams = await Promise.all(examResponse.data.map(async (exam) => {
-            let result: HasilUjian | null = null
-            let resultHidden = false
-            try {
-              const resultResponse = await apiRequest<ApiItem<HasilUjian | null>>(`/ujian/${exam.id}/hasil-saya`)
-              result = resultResponse.data
-            } catch (resultError) {
-              if (resultError instanceof ApiError && resultError.status === 403) resultHidden = true
-              else throw resultError
-            }
-
+          })
+          const exams = examResponse.data.map((exam) => {
+            const result = exam.hasil_saya ?? null
+            const resultHidden = exam.hasil_disembunyikan ?? false
             return {
               id: exam.id,
               judul: exam.judul,
@@ -160,7 +152,7 @@ export default function RoleDashboard({ role }: { role: DashboardRole }) {
               nilai: result?.status === 'selesai' && !resultHidden ? Number(result.skor) : null,
               nilaiMaks: result?.status === 'selesai' && !resultHidden ? Number(result.skor_maks) : null,
             }
-          }))
+          })
           return { tasks, exams }
         }))
         setStudentTasks(groups.flatMap((group) => group.tasks))
@@ -179,7 +171,27 @@ export default function RoleDashboard({ role }: { role: DashboardRole }) {
   return (
     <div className="mx-auto max-w-5xl space-y-5">
       {error && <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800"><p role="alert">{error}</p><button className="font-semibold underline" onClick={() => void load()} type="button">Coba lagi</button></div>}
-      {loading ? <p className="py-8 text-center text-sm text-slate-500">Memuat dashboard…</p> : <>
+      {loading ? <LoadingSkeleton className="space-y-5" label="Memuat dashboard">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 3 }, (_, index) => (
+            <div className="rounded-md border border-slate-200 bg-white p-5 shadow-sm" key={index}>
+              <SkeletonBlock className="h-4 w-24" />
+              <SkeletonBlock className="mt-5 h-9 w-20" />
+              <SkeletonBlock className="mt-3 h-3 w-40" />
+            </div>
+          ))}
+        </div>
+        <div className="grid gap-5 lg:grid-cols-2">
+          {Array.from({ length: 2 }, (_, index) => (
+            <div className="rounded-md border border-slate-200 bg-white p-5 shadow-sm" key={index}>
+              <SkeletonBlock className="h-5 w-44" />
+              <SkeletonBlock className="mt-5 h-20 w-full rounded-lg" />
+              <SkeletonBlock className="mt-4 h-3 w-5/6" />
+              <SkeletonBlock className="mt-2 h-3 w-2/3" />
+            </div>
+          ))}
+        </div>
+      </LoadingSkeleton> : <>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <DashboardCardLink href={role === 'admin' ? '/admin/kelas' : role === 'guru' ? '/guru/kelas' : '/siswa/kelas'}>
             <Card description="Kelas yang terlihat pada akun ini." title="Kelas"><div className="flex items-center gap-4"><span className="grid size-10 place-items-center rounded-full bg-blue-50 text-blue-700"><BookOpen aria-hidden="true" className="size-5" /></span><p className="text-3xl font-semibold text-blue-800">{classCount}</p></div></Card>

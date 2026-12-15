@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { CircleUserRound, LogOut } from 'lucide-react'
 import { useAuth } from '@/lib/auth'
+import { SkeletonBlock } from '@/components/ui/Skeleton'
 
 type TopbarProps = {
   title: string
@@ -37,7 +38,7 @@ export default function Topbar({ title, accountLabel }: TopbarProps) {
         <div className="flex min-w-0 items-center gap-3">
           <div aria-label="Informasi akun" className="flex min-w-0 items-center gap-2 text-sm text-slate-600" role="group">
             <CircleUserRound aria-hidden="true" className="h-5 w-5 shrink-0 text-slate-500" />
-            <span className="max-w-32 truncate sm:max-w-none">{displayedAccount}</span>
+            {accountLabel || user ? <span className="max-w-32 truncate sm:max-w-none">{displayedAccount}</span> : <SkeletonBlock className="h-4 w-24" />}
           </div>
           <button aria-label="Keluar dari akun" className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg border border-slate-200 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60" disabled={loggingOut} onClick={handleLogout} type="button">
             <LogOut aria-hidden="true" className="h-4 w-4" />

@@ -10,6 +10,7 @@ import Card from '@/components/ui/Card'
 import { useConfirm } from '@/components/ui/ConfirmDialogProvider'
 import Input from '@/components/ui/Input'
 import Modal from '@/components/ui/Modal'
+import { CardGridSkeleton } from '@/components/ui/Skeleton'
 
 type ManagedRole = 'guru' | 'siswa'
 type UserForm = { nama: string; email: string; password: string; nis: string; nik: string; role: ManagedRole }
@@ -173,7 +174,7 @@ export default function AdminUserManager() {
           <div><label className="mb-1.5 block text-sm font-medium text-slate-800" htmlFor="user-role-filter">Filter role</label><select className="block min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm" id="user-role-filter" onChange={(event) => { setRole(event.target.value); setPage(1) }} value={role}><option value="">Semua role</option><option value="siswa">Siswa</option><option value="guru">Guru</option><option value="admin">Admin</option></select></div>
           <div className="flex items-end"><Button type="submit" variant="secondary">Cari</Button></div>
         </form>
-        {loading ? <p aria-live="polite" className="py-8 text-center text-sm text-slate-500">Memuat pengguna…</p> : !error && users.length === 0 ? (
+        {loading ? <CardGridSkeleton count={3} label="Memuat pengguna" cardClassName="flex min-h-56 flex-col rounded-lg border border-slate-200 bg-white p-4 shadow-sm" /> : !error && users.length === 0 ? (
           <div className="rounded-lg border border-dashed border-slate-300 px-5 py-10 text-center">
             <UserRound aria-hidden="true" className="mx-auto size-8 text-slate-400" />
             <p className="mt-3 font-medium text-slate-700">Tidak ada pengguna yang cocok</p>

@@ -31,6 +31,7 @@ import { useConfirm } from "@/components/ui/ConfirmDialogProvider";
 import Input from "@/components/ui/Input";
 import Modal from "@/components/ui/Modal";
 import Table, { type TableColumn } from "@/components/ui/Table";
+import { CardGridSkeleton, LoadingSkeleton, SkeletonBlock } from "@/components/ui/Skeleton";
 
 type ExamRow = Ujian & {
   namaKelas: string;
@@ -225,23 +226,10 @@ export default function ExamWorkspace({ role }: { role: "guru" | "siswa" }) {
       const rows = lists.flat();
       if (isTeacher) setExams(rows);
       else {
-        const rowsWithStatus = await Promise.all(
-          rows.map(async (row): Promise<ExamRow> => {
-            try {
-              const response = await apiRequest<ApiItem<HasilUjian | null>>(
-                `/ujian/${row.id}/hasil-saya`,
-              );
-              return {
-                ...row,
-                statusPengerjaan: response.data ? "sudah" : "belum",
-              };
-            } catch (statusError) {
-              if (statusError instanceof ApiError && statusError.status === 403)
-                return { ...row, statusPengerjaan: "sudah" };
-              return { ...row, statusPengerjaan: "unknown" };
-            }
-          }),
-        );
+        const rowsWithStatus = rows.map((row): ExamRow => ({
+          ...row,
+          statusPengerjaan: row.hasil_saya || row.hasil_disembunyikan ? "sudah" : "belum",
+        }));
         setExams(rowsWithStatus);
       }
       setClassId(
@@ -1302,9 +1290,7 @@ export default function ExamWorkspace({ role }: { role: "guru" | "siswa" }) {
           </div>
         </div>
         {loading ? (
-          <p className="py-8 text-center text-sm text-slate-500">
-            Memuat ujian…
-          </p>
+          <CardGridSkeleton count={3} label="Memuat ujian" cardClassName="flex min-h-72 flex-col rounded-lg border border-slate-200 bg-white p-4 shadow-sm" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" />
         ) : error ? (
           <div className="py-8 text-center text-sm text-red-700">
             Daftar ujian gagal dimuat. Periksa pesan di atas, lalu muat ulang
@@ -1622,7 +1608,12 @@ export default function ExamWorkspace({ role }: { role: "guru" | "siswa" }) {
         title={selected?.judul ?? "Detail ujian"}
       >
         {detailLoading ? (
-          <p>Memuat detail ujian…</p>
+          <LoadingSkeleton className="space-y-4" label="Memuat detail ujian">
+            <SkeletonBlock className="h-6 w-2/3" />
+            <SkeletonBlock className="h-24 w-full rounded-lg" />
+            <SkeletonBlock className="h-12 w-full rounded-lg" />
+            <SkeletonBlock className="h-10 w-32 rounded-md" />
+          </LoadingSkeleton>
         ) : (
           examDetail && (
             <div className="space-y-5">

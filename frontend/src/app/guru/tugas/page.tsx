@@ -15,9 +15,6 @@ export default function TeacherTasksPage() {
   return (
     <DashboardLayout navigationItems={navigationItems} pageTitle="Tugas">
       <div className="mx-auto max-w-5xl">
-        <p className="mb-5 text-sm leading-6 text-slate-600">
-          Buat dan kelola tugas, lihat pengumpulan siswa, lalu berikan nilai dan catatan.
-        </p>
         <TaskWorkspace role="guru" />
       </div>
     </DashboardLayout>

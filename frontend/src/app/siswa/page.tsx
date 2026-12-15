@@ -15,9 +15,6 @@ export default function StudentDashboardPage() {
   return (
     <DashboardLayout navigationItems={navigationItems} pageTitle="Dashboard Siswa">
       <div className="mx-auto max-w-5xl">
-        <p className="mb-5 text-sm leading-6 text-slate-600">
-          Agenda kelas, tugas, status pengumpulan, dan ujian berasal dari API Laravel.
-        </p>
         <RoleDashboard role="siswa" />
       </div>
     </DashboardLayout>

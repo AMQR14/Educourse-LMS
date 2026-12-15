@@ -6,6 +6,7 @@ import { Activity, ArrowRight, BookOpen, ClipboardCheck, FileQuestion, Graduatio
 import Card from '@/components/ui/Card'
 import { apiRequest } from '@/lib/api'
 import { formatDate } from '@/lib/lms'
+import { LoadingSkeleton, SkeletonBlock } from '@/components/ui/Skeleton'
 
 type ChartValue = { label: string; total: number }
 type ActiveUser = { id: number; nama: string; email: string; role: string; last_activity_at: string }
@@ -152,7 +153,29 @@ export default function AdminDashboard() {
 
   useEffect(() => { void load() }, [load])
 
-  if (loading) return <p aria-live="polite" className="py-10 text-center text-sm text-slate-500">Memuat analitik admin…</p>
+  if (loading) return (
+    <LoadingSkeleton className="space-y-5" label="Memuat analitik admin">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {Array.from({ length: 4 }, (_, index) => (
+          <div className="rounded-md border border-slate-200 bg-white p-5 shadow-sm" key={index}>
+            <SkeletonBlock className="h-4 w-28" />
+            <SkeletonBlock className="mt-5 h-9 w-20" />
+            <SkeletonBlock className="mt-3 h-3 w-36" />
+          </div>
+        ))}
+      </div>
+      <div className="grid gap-5 lg:grid-cols-2">
+        {Array.from({ length: 4 }, (_, index) => (
+          <div className="rounded-md border border-slate-200 bg-white p-5 shadow-sm" key={index}>
+            <SkeletonBlock className="h-5 w-40" />
+            <SkeletonBlock className="mt-5 h-36 w-full rounded-lg" />
+            <SkeletonBlock className="mt-5 h-3 w-3/4" />
+            <SkeletonBlock className="mt-2 h-3 w-1/2" />
+          </div>
+        ))}
+      </div>
+    </LoadingSkeleton>
+  )
   if (error || !analytics) {
     return (
       <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">

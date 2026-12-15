@@ -15,7 +15,7 @@ import {
   Send,
   UserRound,
 } from "lucide-react";
-import { ApiError, apiRequest, saveDownload } from "@/lib/api";
+import { apiRequest, saveDownload } from "@/lib/api";
 import type {
   ApiItem,
   ApiList,
@@ -29,6 +29,7 @@ import type {
 import { formatDate, formatExamDate, parseLocalDateTime } from "@/lib/lms";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
+import { CardGridSkeleton } from "@/components/ui/Skeleton";
 import Modal from "@/components/ui/Modal";
 
 type ClassEvent =
@@ -69,29 +70,15 @@ export default function StudentClassPage({ classId }: Props) {
           apiRequest<ApiList<Tugas>>(`/kelas/${classId}/tugas`),
           apiRequest<ApiList<Ujian>>(`/kelas/${classId}/ujian`),
         ]);
-      const taskSubmissions = await Promise.all(
-        taskResponse.data.map(async (task) => {
-          const response = await apiRequest<ApiItem<Pengumpulan | null>>(
-            `/tugas/${task.id}/submission`,
-          );
-          return [task.id, response.data] as const;
-        }),
-      );
-      const examAttempts = await Promise.all(
-        examResponse.data.map(async (exam) => {
-          try {
-            const response = await apiRequest<ApiItem<HasilUjian | null>>(
-              `/ujian/${exam.id}/hasil-saya`,
-            );
-            return { id: exam.id, result: response.data, hidden: false };
-          } catch (requestError) {
-            if (requestError instanceof ApiError && requestError.status === 403) {
-              return { id: exam.id, result: null, hidden: true };
-            }
-            throw requestError;
-          }
-        }),
-      );
+      const taskSubmissions = taskResponse.data.map((task) => [
+        task.id,
+        task.pengumpulan?.[0] ?? null,
+      ] as const);
+      const examAttempts = examResponse.data.map((exam) => ({
+        id: exam.id,
+        result: exam.hasil_saya ?? null,
+        hidden: exam.hasil_disembunyikan ?? false,
+      }));
       setKelas(classResponse.data);
       setMaterials(materialResponse.data);
       setTasks(taskResponse.data);
@@ -209,9 +196,7 @@ export default function StudentClassPage({ classId }: Props) {
   if (loading) {
     return (
       <div className="mx-auto max-w-5xl">
-        <Card title="Memuat kelas">
-          <p className="py-4 text-sm text-slate-500">Memuat materi, tugas, dan ujian…</p>
-        </Card>
+        <CardGridSkeleton count={3} label="Memuat kelas" className="grid gap-4 md:grid-cols-2" />
       </div>
     );
   }

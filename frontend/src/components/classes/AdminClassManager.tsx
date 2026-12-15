@@ -9,6 +9,7 @@ import Card from '@/components/ui/Card'
 import { useConfirm } from '@/components/ui/ConfirmDialogProvider'
 import Input from '@/components/ui/Input'
 import Modal from '@/components/ui/Modal'
+import { CardGridSkeleton } from '@/components/ui/Skeleton'
 
 type ClassFormValues = { nama: string; deskripsi: string; guru_id: string }
 
@@ -38,15 +39,7 @@ export default function AdminClassManager() {
         apiRequest<ApiList<Kelas>>('/kelas'),
         apiRequest<Paginated<UserRecord>>('/users?role=guru&per_page=100'),
       ])
-      const withTeachers = await Promise.all(classResponse.data.map(async (kelas) => {
-        try {
-          const detail = await apiRequest<ApiItem<Kelas>>(`/kelas/${kelas.id}`)
-          return detail.data
-        } catch {
-          return kelas
-        }
-      }))
-      setClasses(withTeachers)
+      setClasses(classResponse.data)
       setTeachers(userResponse.data)
     } catch (loadError) {
       setError(messageFrom(loadError))
@@ -144,7 +137,7 @@ export default function AdminClassManager() {
           <Input id="class-search" label="Cari kelas" onChange={(event) => setSearch(event.target.value)} placeholder="Nama kelas, Guru, kode" value={search} />
           <p className="pb-2 text-sm text-slate-500">{classes.length} kelas · {classes.filter((kelas) => kelas.guru_id !== null).length} ditugaskan</p>
         </div>}
-        {loading ? <p className="py-8 text-center text-sm text-slate-500">Memuat kelas…</p> : visibleClasses.length === 0 ? (
+        {loading ? <CardGridSkeleton count={3} label="Memuat kelas" cardClassName="flex min-h-60 flex-col rounded-lg border border-slate-200 bg-white p-4 shadow-sm" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" /> : visibleClasses.length === 0 ? (
           <div className="rounded-lg border border-dashed border-slate-300 px-5 py-10 text-center">
             <BookOpen aria-hidden="true" className="mx-auto size-8 text-slate-400" />
             <p className="mt-3 font-medium text-slate-700">{classes.length ? 'Tidak ada kelas yang cocok' : 'Belum ada kelas'}</p>

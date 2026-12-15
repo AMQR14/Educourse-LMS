@@ -24,7 +24,19 @@ class TugasController extends Controller
             return response()->json(['message' => 'Anda tidak punya akses ke kelas ini.'], 403);
         }
 
-        $tugas = Tugas::where('kelas_id', $kelas->id)->latest()->get();
+        $query = Tugas::where('kelas_id', $kelas->id)->latest();
+        if ($user->role === 'guru') {
+            $query->withCount([
+                'pengumpulan',
+                'pengumpulan as pending_submission_count' => fn ($submissions) => $submissions->whereNull('nilai'),
+            ]);
+        } else {
+            $query->with(['pengumpulan' => fn ($submissions) => $submissions
+                ->where('user_id', $user->id)
+                ->select('id', 'tugas_id', 'user_id', 'nilai', 'terlambat', 'submitted_at')]);
+        }
+
+        $tugas = $query->get();
 
         return response()->json([
             'message' => 'Berhasil mengambil daftar tugas.',

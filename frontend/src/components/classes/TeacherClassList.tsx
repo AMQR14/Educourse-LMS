@@ -4,17 +4,17 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { BookOpen, ClipboardList, Copy, FileQuestion, GraduationCap, Pencil, UsersRound } from 'lucide-react'
 import { apiRequest } from '@/lib/api'
-import type { ApiList, Kelas, Pengumpulan, Tugas, Ujian, UploadMateri } from '@/lib/lms'
+import type { ApiList, Kelas } from '@/lib/lms'
 import Button from '@/components/ui/Button'
 import Card from '@/components/ui/Card'
 import Input from '@/components/ui/Input'
 import Modal from '@/components/ui/Modal'
 import { useAuth } from '@/lib/auth'
+import { LoadingSkeleton, SkeletonBlock } from '@/components/ui/Skeleton'
 
 export default function TeacherClassList() {
   const { user } = useAuth()
   const [classes, setClasses] = useState<Kelas[]>([])
-  const [summaries, setSummaries] = useState<Record<number, { students: number; materials: number; tasks: number; exams: number; pending: number }>>({})
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [copyMessage, setCopyMessage] = useState('')
@@ -33,24 +33,6 @@ export default function TeacherClassList() {
       const response = await apiRequest<ApiList<Kelas>>('/kelas')
       const assigned = response.data.filter((kelas) => kelas.guru_id === user?.id)
       setClasses(assigned)
-      const details = await Promise.all(assigned.map(async (kelas) => {
-        const [members, materials, tasks, exams] = await Promise.all([
-          apiRequest<ApiList<{ id: number }>>(`/kelas/${kelas.id}/anggota`),
-          apiRequest<ApiList<UploadMateri>>(`/kelas/${kelas.id}/uploads`),
-          apiRequest<ApiList<Tugas>>(`/kelas/${kelas.id}/tugas`),
-          apiRequest<ApiList<Ujian>>(`/kelas/${kelas.id}/ujian`),
-        ])
-        const submissions = await Promise.all(tasks.data.map((task) => apiRequest<ApiList<Pengumpulan>>(`/tugas/${task.id}/submissions`)))
-        return {
-          id: kelas.id,
-          students: members.data.length,
-          materials: materials.data.length,
-          tasks: tasks.data.length,
-          exams: exams.data.length,
-          pending: submissions.flatMap((result) => result.data).filter((submission) => submission.nilai === null).length,
-        }
-      }))
-      setSummaries(Object.fromEntries(details.map((summary) => [summary.id, summary])))
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Kelas tidak dapat dimuat.')
     } finally {
@@ -89,7 +71,7 @@ export default function TeacherClassList() {
       const response = await apiRequest<{ message: string; data: Kelas }>(`/kelas/${editingClass.id}`, {
         method: 'PUT', body: { nama, deskripsi: description.trim() || null },
       })
-      setClasses((current) => current.map((kelas) => kelas.id === editingClass.id ? response.data : kelas))
+      setClasses((current) => current.map((kelas) => kelas.id === editingClass.id ? { ...kelas, ...response.data } : kelas))
       setNotice(response.message || 'Informasi kelas berhasil diperbarui.')
       setEditingClass(null)
     } catch (requestError) {
@@ -97,14 +79,41 @@ export default function TeacherClassList() {
     } finally { setSaving(false) }
   }
 
-  const summaryOf = (kelas: Kelas) => summaries[kelas.id] ?? { students: 0, materials: 0, tasks: 0, exams: 0, pending: 0 }
+  const summaryOf = (kelas: Kelas) => ({
+    students: kelas.siswa_count ?? 0,
+    materials: kelas.materials_count ?? 0,
+    tasks: kelas.tasks_count ?? 0,
+    exams: kelas.exams_count ?? 0,
+    pending: kelas.pending_submission_count ?? 0,
+  })
   const primaryClass = classes[0]
 
   return (
     <Card aria-label="Kelas yang ditugaskan kepada Guru" description="Informasi utama kelas dan akses cepat untuk mengelola pembelajaran." title="Kelas yang diampu">
       {error && <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800"><span>{error}</span><Button onClick={() => void loadClasses()} size="small" variant="secondary">Coba lagi</Button></div>}
       {notice && <p aria-live="polite" className="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
-      {loading ? <p className="py-8 text-center text-sm text-slate-500">Memuat kelas…</p> : classes.length === 0 ? <div className="rounded-lg border border-dashed border-slate-300 px-5 py-10 text-center"><GraduationCap aria-hidden="true" className="mx-auto size-8 text-slate-400" /><p className="mt-3 font-medium text-slate-700">Belum ada kelas yang ditugaskan</p><p className="mt-1 text-sm text-slate-500">Hubungi Admin jika kelas belum muncul pada akun Anda.</p></div> : classes.length === 1 && primaryClass ? (
+      {loading ? <LoadingSkeleton label="Memuat kelas">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="rounded-lg border border-slate-200 bg-white p-5">
+            <div className="flex items-center justify-between"><SkeletonBlock className="size-11 rounded-lg" /><SkeletonBlock className="h-5 w-24 rounded-full" /></div>
+            <SkeletonBlock className="mt-6 h-3 w-32" />
+            <SkeletonBlock className="mt-2 h-7 w-2/3" />
+            <SkeletonBlock className="mt-3 h-4 w-full" />
+            <SkeletonBlock className="mt-2 h-4 w-4/5" />
+            <SkeletonBlock className="mt-6 h-9 w-36 rounded-md" />
+          </div>
+          <div className="space-y-4">
+            <div className="rounded-lg border border-slate-200 bg-white p-5">
+              <SkeletonBlock className="h-4 w-24" />
+              <SkeletonBlock className="mt-3 h-7 w-40" />
+              <SkeletonBlock className="mt-3 h-3 w-full" />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {Array.from({ length: 4 }, (_, index) => <div className="rounded-lg border border-slate-200 bg-white p-3" key={index}><SkeletonBlock className="h-4 w-16" /><SkeletonBlock className="mt-3 h-5 w-10" /></div>)}
+            </div>
+          </div>
+        </div>
+      </LoadingSkeleton> : classes.length === 0 ? <div className="rounded-lg border border-dashed border-slate-300 px-5 py-10 text-center"><GraduationCap aria-hidden="true" className="mx-auto size-8 text-slate-400" /><p className="mt-3 font-medium text-slate-700">Belum ada kelas yang ditugaskan</p><p className="mt-1 text-sm text-slate-500">Hubungi Admin jika kelas belum muncul pada akun Anda.</p></div> : classes.length === 1 && primaryClass ? (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <article className="relative overflow-hidden rounded-lg border border-slate-200 bg-gradient-to-br from-white to-teal-50 p-5">
             <div className="absolute -right-10 -top-10 size-32 rounded-full bg-teal-100/70" />

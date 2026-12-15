@@ -13,9 +13,6 @@ export default function AdminDashboardPage() {
   return (
     <DashboardLayout navigationItems={navigationItems} pageTitle="Dashboard Admin">
       <div className="mx-auto max-w-5xl">
-        <p className="mb-5 text-sm leading-6 text-slate-600">
-          Pantau pengguna, aktivitas login, kelas, dan progres pembelajaran.
-        </p>
         <AdminDashboard />
       </div>
     </DashboardLayout>

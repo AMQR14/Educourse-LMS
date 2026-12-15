@@ -6,6 +6,7 @@ import { apiRequest } from "@/lib/api";
 import type { ApiItem, ApiList, Kelas, SoalUjian, Ujian } from "@/lib/lms";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
+import { LoadingSkeleton, SkeletonBlock } from "@/components/ui/Skeleton";
 import { useConfirm } from "@/components/ui/ConfirmDialogProvider";
 import Input from "@/components/ui/Input";
 import ImportQuestionsExcel from "@/components/exams/ImportQuestionsExcel";
@@ -325,8 +326,16 @@ export default function TeacherExamQuestions({ examId }: { examId: number }) {
         </p>
       )}
       {loading ? (
-        <Card title="Memuat ujian">
-          <p className="text-sm text-slate-500">Memuat soal…</p>
+        <Card title="Soal ujian">
+          <LoadingSkeleton className="space-y-4" label="Memuat soal ujian">
+            {Array.from({ length: 3 }, (_, index) => (
+              <div className="rounded-lg border border-slate-200 p-4" key={index}>
+                <SkeletonBlock className="h-5 w-2/3" />
+                <SkeletonBlock className="mt-4 h-3.5 w-full" />
+                <SkeletonBlock className="mt-2 h-3.5 w-4/5" />
+              </div>
+            ))}
+          </LoadingSkeleton>
         </Card>
       ) : (
         exam && (

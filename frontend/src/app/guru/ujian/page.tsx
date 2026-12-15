@@ -15,9 +15,6 @@ export default function TeacherExamsPage() {
   return (
     <DashboardLayout navigationItems={navigationItems} pageTitle="Ujian">
       <div className="mx-auto max-w-5xl">
-        <p className="mb-5 text-sm leading-6 text-slate-600">
-          Buat ujian draft, susun beberapa soal sekaligus, pantau hasil peserta, dan nilai jawaban esai.
-        </p>
         <ExamWorkspace role="guru" />
       </div>
     </DashboardLayout>

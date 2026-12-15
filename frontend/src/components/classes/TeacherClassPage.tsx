@@ -28,6 +28,7 @@ import type {
 import { formatDate, formatExamDate } from "@/lib/lms";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
+import { CardGridSkeleton, LoadingSkeleton, SkeletonBlock } from "@/components/ui/Skeleton";
 import Input from "@/components/ui/Input";
 import Modal from "@/components/ui/Modal";
 
@@ -45,6 +46,7 @@ export default function TeacherClassPage({ classId }: { classId: number }) {
   const [tasks, setTasks] = useState<Tugas[]>([]);
   const [exams, setExams] = useState<Ujian[]>([]);
   const [submissions, setSubmissions] = useState<Record<number, Pengumpulan[]>>({});
+  const [loadingSubmissions, setLoadingSubmissions] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -64,20 +66,11 @@ export default function TeacherClassPage({ classId }: { classId: number }) {
           apiRequest<ApiList<Tugas>>(`/kelas/${classId}/tugas`),
           apiRequest<ApiList<Ujian>>(`/kelas/${classId}/ujian`),
         ]);
-      const taskResults = await Promise.all(
-        taskResponse.data.map(async (task) => {
-          const response = await apiRequest<ApiList<Pengumpulan>>(
-            `/tugas/${task.id}/submissions`,
-          );
-          return [task.id, response.data] as const;
-        }),
-      );
       setKelas(classResponse.data);
       setMembers(memberResponse.data);
       setMaterials(materialResponse.data);
       setTasks(taskResponse.data);
       setExams(examResponse.data);
-      setSubmissions(Object.fromEntries(taskResults));
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Konten kelas gagal dimuat.");
     } finally {
@@ -99,9 +92,26 @@ export default function TeacherClassPage({ classId }: { classId: number }) {
     return (Number.isNaN(first) ? 0 : first) - (Number.isNaN(second) ? 0 : second);
   }), [exams, materials, tasks]);
 
-  const pendingCount = Object.values(submissions)
-    .flat()
-    .filter((submission) => submission.nilai === null).length;
+  const pendingCount = tasks.reduce(
+    (total, task) => total + (task.pending_submission_count ?? 0),
+    0,
+  );
+
+  async function openSubmissions(task: Tugas) {
+    setSelectedTask(task);
+    setError("");
+    if (submissions[task.id]) return;
+
+    setLoadingSubmissions(task.id);
+    try {
+      const response = await apiRequest<ApiList<Pengumpulan>>(`/tugas/${task.id}/submissions`);
+      setSubmissions((current) => ({ ...current, [task.id]: response.data }));
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Pengumpulan gagal dimuat.");
+    } finally {
+      setLoadingSubmissions(null);
+    }
+  }
 
   async function downloadMaterial(material: UploadMateri) {
     setError("");
@@ -148,6 +158,11 @@ export default function TeacherClassPage({ classId }: { classId: number }) {
           item.id === response.data.id ? response.data : item,
         ),
       }));
+      if (submission.nilai === null && response.data.nilai !== null) {
+        setTasks((current) => current.map((task) => task.id === selectedTask.id
+          ? { ...task, pending_submission_count: Math.max(0, (task.pending_submission_count ?? 0) - 1) }
+          : task));
+      }
       setNotice("Nilai pengumpulan berhasil disimpan.");
     } catch (gradeError) {
       setError(gradeError instanceof Error ? gradeError.message : "Nilai gagal disimpan.");
@@ -157,7 +172,7 @@ export default function TeacherClassPage({ classId }: { classId: number }) {
   }
 
   if (loading) {
-    return <div className="mx-auto max-w-5xl"><Card title="Memuat kelas"><p className="py-4 text-sm text-slate-500">Memuat daftar kelas…</p></Card></div>;
+    return <div className="mx-auto max-w-5xl"><CardGridSkeleton count={1} label="Memuat kelas" className="grid gap-4" /></div>;
   }
 
   if (!kelas) {
@@ -221,8 +236,8 @@ export default function TeacherClassPage({ classId }: { classId: number }) {
               const isTask = item.type === "task";
               const Icon = isMaterial ? FileText : isTask ? ClipboardList : FileQuestion;
               const label = isMaterial ? "Materi" : isTask ? "Tugas" : "Ujian";
-              const taskSubmissions = isTask ? submissions[item.id] ?? [] : [];
-              const notGraded = taskSubmissions.filter((submission) => submission.nilai === null).length;
+              const submissionCount = isTask ? item.data.pengumpulan_count ?? 0 : 0;
+              const notGraded = isTask ? item.data.pending_submission_count ?? 0 : 0;
               return (
                 <li className="relative pl-12" key={`${item.type}-${item.id}`}>
                   <span className="absolute left-0 top-4 z-10 grid size-10 place-items-center rounded-full border border-slate-200 bg-white text-teal-800"><Icon aria-hidden="true" className="size-5" /></span>
@@ -238,12 +253,12 @@ export default function TeacherClassPage({ classId }: { classId: number }) {
                         <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-600">
                           <span>Tenggat: {formatDate(item.data.tenggat)}</span>
                           <span>Nilai maksimal: {item.data.nilai_maks}</span>
-                          <span>{taskSubmissions.length} pengumpulan</span>
+                          <span>{submissionCount} pengumpulan</span>
                           <span className={notGraded ? "font-semibold text-amber-800" : "text-emerald-800"}>{notGraded} perlu dinilai</span>
                         </div>
                         <div className="flex flex-wrap gap-2">
                           {item.data.file && <Button onClick={() => void downloadTask(item.data)} size="small" variant="quiet"><Download aria-hidden="true" className="size-4" />Lampiran</Button>}
-                          <Button onClick={() => { setSelectedTask(item.data); setError(""); }} size="small" variant="secondary">Lihat pengumpulan</Button>
+                          <Button disabled={loadingSubmissions !== null} onClick={() => void openSubmissions(item.data)} size="small" variant="secondary">Lihat pengumpulan</Button>
                         </div>
                       </div>
                     )}
@@ -288,10 +303,20 @@ export default function TeacherClassPage({ classId }: { classId: number }) {
         size="xl"
         title="Pengumpulan siswa"
       >
-        {selectedTask && (
+        {selectedTask && loadingSubmissions === selectedTask.id ? (
+          <LoadingSkeleton className="space-y-3" label="Memuat pengumpulan siswa">
+            {Array.from({ length: 3 }, (_, index) => (
+              <div className="rounded-lg border border-slate-200 p-4" key={index}>
+                <SkeletonBlock className="h-4 w-1/3" />
+                <SkeletonBlock className="mt-3 h-3 w-2/3" />
+                <SkeletonBlock className="mt-5 h-12 w-full rounded-lg" />
+              </div>
+            ))}
+          </LoadingSkeleton>
+        ) : selectedTask && (
           <div className="space-y-3">
             {error && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">{error}</p>}
-            {(submissions[selectedTask.id] ?? []).length === 0 ? (
+            {submissions[selectedTask.id]?.length === 0 ? (
               <p className="rounded-lg bg-slate-50 p-4 text-sm text-slate-600">Belum ada pengumpulan untuk tugas ini.</p>
             ) : (submissions[selectedTask.id] ?? []).map((submission) => {
               const value = grades[submission.id] ?? {

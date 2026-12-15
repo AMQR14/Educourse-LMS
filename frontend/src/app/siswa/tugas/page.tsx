@@ -15,9 +15,6 @@ export default function StudentTasksPage() {
   return (
     <DashboardLayout navigationItems={navigationItems} pageTitle="Tugas">
       <div className="mx-auto max-w-5xl">
-        <p className="mb-5 text-sm leading-6 text-slate-600">
-          Lihat instruksi dan tenggat, unduh lampiran, serta kumpulkan jawaban atau file.
-        </p>
         <TaskWorkspace role="siswa" />
       </div>
     </DashboardLayout>

@@ -15,9 +15,6 @@ export default function TeacherDashboardPage() {
   return (
     <DashboardLayout navigationItems={navigationItems} pageTitle="Dashboard Guru">
       <div className="mx-auto max-w-5xl">
-        <p className="mb-5 text-sm leading-6 text-slate-600">
-          Ringkasan kelas yang diampu dan pengumpulan tugas yang menunggu penilaian.
-        </p>
         <RoleDashboard role="guru" />
       </div>
     </DashboardLayout>

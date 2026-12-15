@@ -6,6 +6,7 @@ import { apiRequest } from '@/lib/api'
 import { formatExamDate, type ApiItem, type ApiList, type HasilUjian, type Kelas, type SoalUjian, type Ujian } from '@/lib/lms'
 import Button from '@/components/ui/Button'
 import Card from '@/components/ui/Card'
+import { CardGridSkeleton } from '@/components/ui/Skeleton'
 import { useConfirm } from '@/components/ui/ConfirmDialogProvider'
 import Input from '@/components/ui/Input'
 import Table, { type TableColumn } from '@/components/ui/Table'
@@ -114,7 +115,7 @@ export default function TeacherExamDetailPage({ examId }: Props) {
   ]
 
   if (loading) {
-    return <div className="mx-auto max-w-5xl"><Card title="Memuat ujian"><p className="text-sm text-slate-500">Memuat detail ujian…</p></Card></div>
+    return <div className="mx-auto max-w-5xl"><CardGridSkeleton count={2} label="Memuat detail ujian" className="grid gap-4 md:grid-cols-2" /></div>
   }
 
   if (!exam) {

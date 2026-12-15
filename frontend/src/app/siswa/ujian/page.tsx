@@ -15,9 +15,6 @@ export default function StudentExamsPage() {
   return (
     <DashboardLayout navigationItems={navigationItems} pageTitle="Ujian">
       <div className="mx-auto max-w-5xl">
-        <p className="mb-5 text-sm leading-6 text-slate-600">
-          Kerjakan ujian kelas yang tersedia. Jawaban disimpan otomatis dan attempt aktif dapat dilanjutkan sesuai API.
-        </p>
         <ExamWorkspace role="siswa" />
       </div>
     </DashboardLayout>

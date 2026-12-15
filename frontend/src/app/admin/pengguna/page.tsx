@@ -13,9 +13,6 @@ export default function AdminUsersPage() {
   return (
     <DashboardLayout navigationItems={navigationItems} pageTitle="Manajemen Pengguna">
       <div className="mx-auto max-w-6xl">
-        <p className="mb-5 text-sm leading-6 text-slate-600">
-          Kelola akun Guru dan Siswa melalui data dari server Laravel.
-        </p>
         <AdminUserManager />
       </div>
     </DashboardLayout>

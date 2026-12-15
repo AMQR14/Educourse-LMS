@@ -10,6 +10,7 @@ import Button from '@/components/ui/Button'
 import Card from '@/components/ui/Card'
 import { useConfirm } from '@/components/ui/ConfirmDialogProvider'
 import Input from '@/components/ui/Input'
+import { CardGridSkeleton } from '@/components/ui/Skeleton'
 
 type MaterialRow = UploadMateri & { namaKelas: string }
 
@@ -135,7 +136,7 @@ export default function MaterialWorkspace({ role }: { role: 'guru' | 'siswa' }) 
           <Input id="material-search" label="Cari materi" onChange={(event) => setSearch(event.target.value)} placeholder="Judul atau keterangan" value={search} />
           <label className="block text-sm font-medium text-slate-800" htmlFor="material-filter-class">Filter kelas<select className="mt-1.5 block min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm" id="material-filter-class" onChange={(event) => setClassFilter(event.target.value)} value={classFilter}><option value="">Semua kelas</option>{classes.map((kelas) => <option key={kelas.id} value={kelas.id}>{kelas.nama}</option>)}</select></label>
         </div>
-        {loading ? <p className="py-8 text-center text-sm text-slate-500">Memuat materi…</p> : filteredRows.length === 0 ? <div className="rounded-lg border border-dashed border-slate-300 px-5 py-10 text-center"><FileText aria-hidden="true" className="mx-auto size-8 text-slate-400" /><p className="mt-3 font-medium text-slate-700">{rows.length ? 'Tidak ada materi yang cocok' : 'Belum ada materi'}</p><p className="mt-1 text-sm text-slate-500">{rows.length ? 'Ubah pencarian atau filter untuk melihat materi lainnya.' : isTeacher ? 'Unggah materi pertama untuk kelas Anda.' : 'Materi dari Guru akan muncul di sini.'}</p></div> : (
+        {loading ? <CardGridSkeleton count={3} label="Memuat materi" cardClassName="flex min-h-52 flex-col rounded-lg border border-slate-200 bg-white p-4 shadow-sm" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" /> : filteredRows.length === 0 ? <div className="rounded-lg border border-dashed border-slate-300 px-5 py-10 text-center"><FileText aria-hidden="true" className="mx-auto size-8 text-slate-400" /><p className="mt-3 font-medium text-slate-700">{rows.length ? 'Tidak ada materi yang cocok' : 'Belum ada materi'}</p><p className="mt-1 text-sm text-slate-500">{rows.length ? 'Ubah pencarian atau filter untuk melihat hasil lainnya.' : isTeacher ? 'Unggah materi pertama untuk kelas Anda.' : 'Materi dari Guru akan muncul di sini.'}</p></div> : (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {filteredRows.map((row) => (
               <article className="flex min-h-52 flex-col rounded-lg border border-slate-200 p-4" key={row.id}>

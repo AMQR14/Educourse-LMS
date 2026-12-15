@@ -15,9 +15,6 @@ export default function StudentMaterialsPage() {
   return (
     <DashboardLayout navigationItems={navigationItems} pageTitle="Materi Siswa">
       <div className="mx-auto max-w-5xl">
-        <p className="mb-5 text-sm leading-6 text-slate-600">
-          Materi dari kelas yang kamu ikuti dimuat dari API Laravel dan dapat diunduh.
-        </p>
         <MaterialWorkspace role="siswa" />
       </div>
     </DashboardLayout>

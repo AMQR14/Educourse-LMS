@@ -17,9 +17,6 @@ export default function StudentClassesPage() {
   return (
     <DashboardLayout navigationItems={navigationItems} pageTitle="Kelas Siswa">
       <div className="mx-auto max-w-5xl">
-        <p className="mb-5 text-sm leading-6 text-slate-600">
-          Kelas yang diikuti dan informasi Guru dimuat dari API Laravel.
-        </p>
 
         <Card
           aria-label="Daftar kelas siswa"

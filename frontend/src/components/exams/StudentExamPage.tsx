@@ -8,6 +8,7 @@ import type { ApiItem, ApiList, HasilUjian, Kelas, OpsiSoal, SoalUjian, Ujian } 
 import { formatExamDate, parseLocalDateTime } from '@/lib/lms'
 import Button from '@/components/ui/Button'
 import Card from '@/components/ui/Card'
+import { CardGridSkeleton } from '@/components/ui/Skeleton'
 import { useConfirm } from '@/components/ui/ConfirmDialogProvider'
 
 type AttemptState = { hasil_id: number; mulai_at: string; batas_waktu: string | null }
@@ -174,7 +175,7 @@ export default function StudentExamPage({ examId }: Props) {
     finally { setWorking(false) }
   }
 
-  if (loading) return <div className="mx-auto max-w-5xl"><Card title="Memuat ujian"><p className="text-sm text-slate-500">Memuat informasi ujian…</p></Card></div>
+  if (loading) return <div className="mx-auto max-w-5xl"><CardGridSkeleton count={2} label="Memuat ujian" className="grid gap-4 md:grid-cols-2" /></div>
   if (error && !exam) return <div className="mx-auto max-w-5xl space-y-4"><p className="rounded-lg bg-red-50 p-4 text-sm text-red-800" role="alert">{error}</p><Button onClick={() => void load()} variant="secondary">Coba lagi</Button></div>
   if (!exam) return null
 

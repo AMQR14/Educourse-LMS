@@ -15,9 +15,6 @@ export default function AdminClassesPage() {
   return (
     <DashboardLayout navigationItems={navigationItems} pageTitle="Kelas Admin">
       <div className="mx-auto max-w-5xl">
-        <p className="mb-5 text-sm leading-6 text-slate-600">
-          Admin dapat membuat kelas, menugaskan Guru, dan melihat kode kelas yang dibuat backend.
-        </p>
 
         <AdminClassManager />
       </div>

@@ -16,12 +16,23 @@ class KelasController extends Controller
         $user = $request->user();
 
         if ($user->role === 'guru') {
-            $kelas = Kelas::where('guru_id', $user->id)->get();
+            $kelas = Kelas::where('guru_id', $user->id)
+                ->withCount([
+                    'anggota as siswa_count' => fn ($members) => $members->where('users.role', 'siswa'),
+                    'uploads as materials_count',
+                    'tugas as tasks_count',
+                    'ujians as exams_count',
+                    'submissions as pending_submission_count' => fn ($submissions) => $submissions->whereNull('nilai'),
+                ])
+                ->get();
         } elseif ($user->role === 'siswa') {
-            $kelasIds = KelasUser::where('user_id', $user->id)->pluck('kelas_id');
-            $kelas = Kelas::whereIn('id', $kelasIds)->get();
+            $kelas = Kelas::with('guru:id,nama')
+                ->whereHas('anggota', fn ($members) => $members
+                    ->where('users.id', $user->id)
+                    ->where('kelas_user.role', 'siswa'))
+                ->get();
         } else {
-            $kelas = Kelas::all();
+            $kelas = Kelas::with('guru:id,nama')->get();
         }
 
         return response()->json([

@@ -11,6 +11,7 @@ import Card from '@/components/ui/Card'
 import { useConfirm } from '@/components/ui/ConfirmDialogProvider'
 import Input from '@/components/ui/Input'
 import Modal from '@/components/ui/Modal'
+import { CardGridSkeleton, LoadingSkeleton, SkeletonBlock } from '@/components/ui/Skeleton'
 
 type TaskRow = Tugas & { namaKelas: string; status: 'Belum dikumpulkan' | 'Terkumpul' | 'Terkumpul terlambat' | 'Dinilai' | 'Dinilai · terlambat dikumpulkan' | 'Aktif' | 'Tenggat lewat' }
 type TaskForm = { judul: string; deskripsi: string; deadline: string; nilai_maks: string }
@@ -57,17 +58,17 @@ export default function TaskWorkspace({ role }: { role: 'guru' | 'siswa' }) {
       setClasses(classResponse.data)
       const resultLists = await Promise.all(classResponse.data.map(async (kelas) => {
         const response = await apiRequest<ApiList<Tugas>>(`/kelas/${kelas.id}/tugas`)
-        return Promise.all(response.data.map(async (tugas) => {
+        return response.data.map((tugas) => {
           let status: TaskRow['status'] = tugas.tenggat && new Date(tugas.tenggat).getTime() < Date.now() ? 'Tenggat lewat' : 'Aktif'
           if (!isTeacher) {
-            const submission = await apiRequest<ApiItem<Pengumpulan | null>>(`/tugas/${tugas.id}/submission`)
-            status = submission.data
-              ? submission.data.nilai !== null ? submission.data.terlambat ? 'Dinilai · terlambat dikumpulkan' : 'Dinilai'
-                : submission.data.terlambat ? 'Terkumpul terlambat' : 'Terkumpul'
+            const submission = tugas.pengumpulan?.[0] ?? null
+            status = submission
+              ? submission.nilai !== null ? submission.terlambat ? 'Dinilai · terlambat dikumpulkan' : 'Dinilai'
+                : submission.terlambat ? 'Terkumpul terlambat' : 'Terkumpul'
               : status === 'Tenggat lewat' ? 'Tenggat lewat' : 'Belum dikumpulkan'
           }
           return { ...tugas, namaKelas: kelas.nama, status }
-        }))
+        })
       }))
       setTasks(resultLists.flat())
       setClassId((current) => current || classResponse.data[0]?.id.toString() || '')
@@ -252,7 +253,7 @@ export default function TaskWorkspace({ role }: { role: 'guru' | 'siswa' }) {
           <label className="block text-sm font-medium text-slate-800" htmlFor="task-filter-class">Filter kelas<select className="mt-1.5 block min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm" id="task-filter-class" onChange={(event) => setClassFilter(event.target.value)} value={classFilter}><option value="">Semua kelas</option>{classes.map((kelas) => <option key={kelas.id} value={kelas.id}>{kelas.nama}</option>)}</select></label>
           <label className="block text-sm font-medium text-slate-800" htmlFor="task-filter-status">Filter status<select className="mt-1.5 block min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm" id="task-filter-status" onChange={(event) => setStatusFilter(event.target.value)} value={statusFilter}><option value="">Semua status</option>{(isTeacher ? ['Aktif', 'Tenggat lewat'] : ['Belum dikumpulkan', 'Terkumpul', 'Terkumpul terlambat', 'Dinilai', 'Dinilai · terlambat dikumpulkan']).map((status) => <option key={status} value={status}>{status}</option>)}</select></label>
         </div>
-        {loading ? <p className="py-8 text-center text-sm text-slate-500">Memuat tugas…</p> : filteredTasks.length === 0 ? <div className="rounded-lg border border-dashed border-slate-300 px-5 py-10 text-center"><ClipboardList aria-hidden="true" className="mx-auto size-8 text-slate-400" /><p className="mt-3 font-medium text-slate-700">{tasks.length ? 'Tidak ada tugas yang cocok' : 'Belum ada tugas'}</p><p className="mt-1 text-sm text-slate-500">{tasks.length ? 'Ubah filter untuk melihat tugas lainnya.' : isTeacher ? 'Buat tugas pertama untuk kelas Anda.' : 'Tugas dari Guru akan muncul di sini.'}</p></div> : (
+        {loading ? <CardGridSkeleton count={3} label="Memuat tugas" cardClassName="flex min-h-56 flex-col rounded-lg border border-slate-200 bg-white p-4 shadow-sm" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" /> : filteredTasks.length === 0 ? <div className="rounded-lg border border-dashed border-slate-300 px-5 py-10 text-center"><ClipboardList aria-hidden="true" className="mx-auto size-8 text-slate-400" /><p className="mt-3 font-medium text-slate-700">{tasks.length ? 'Tidak ada tugas yang cocok' : 'Belum ada tugas'}</p><p className="mt-1 text-sm text-slate-500">{tasks.length ? 'Ubah filter untuk melihat tugas lainnya.' : isTeacher ? 'Buat tugas pertama untuk kelas Anda.' : 'Tugas dari Guru akan muncul di sini.'}</p></div> : (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {filteredTasks.map((task) => (
               <article className="flex min-h-56 flex-col rounded-lg border border-slate-200 p-4" key={task.id}>
@@ -309,7 +310,12 @@ export default function TaskWorkspace({ role }: { role: 'guru' | 'siswa' }) {
         title={selected?.judul ?? 'Detail tugas'}
       >
         {detailLoading ? (
-          <p className="py-8 text-center text-sm text-slate-500">Memuat detail tugas…</p>
+          <LoadingSkeleton className="space-y-4" label="Memuat detail tugas">
+            <SkeletonBlock className="h-6 w-2/3" />
+            <SkeletonBlock className="h-24 w-full rounded-lg" />
+            <SkeletonBlock className="h-12 w-full rounded-lg" />
+            <SkeletonBlock className="h-10 w-32 rounded-md" />
+          </LoadingSkeleton>
         ) : taskDetail ? (
           <div className="space-y-5">
             {error && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">{error}</p>}

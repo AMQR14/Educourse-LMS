@@ -15,9 +15,6 @@ export default function TeacherMaterialsPage() {
   return (
     <DashboardLayout navigationItems={navigationItems} pageTitle="Materi Guru">
       <div className="mx-auto max-w-5xl">
-        <p className="mb-5 text-sm leading-6 text-slate-600">
-          Unggah, lihat, unduh, dan hapus materi pada kelas yang kamu ampu.
-        </p>
         <MaterialWorkspace role="guru" />
       </div>
     </DashboardLayout>

@@ -4,9 +4,10 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { ArrowRight, GraduationCap, LogOut, UserRound } from 'lucide-react'
 import { apiRequest } from '@/lib/api'
-import type { ApiItem, ApiList, Kelas } from '@/lib/lms'
+import type { ApiList, Kelas } from '@/lib/lms'
 import Button from '@/components/ui/Button'
 import { useConfirm } from '@/components/ui/ConfirmDialogProvider'
+import { CardGridSkeleton } from '@/components/ui/Skeleton'
 
 type StudentClassRow = Kelas & { guruName: string }
 
@@ -23,15 +24,10 @@ export default function StudentClassList() {
     setError(null)
     try {
       const response = await apiRequest<ApiList<Kelas>>('/kelas')
-      const detailed = await Promise.all(response.data.map(async (kelas) => {
-        try {
-          const detail = await apiRequest<ApiItem<Kelas>>(`/kelas/${kelas.id}`)
-          return { ...detail.data, guruName: detail.data.guru?.nama ?? 'Guru belum ditugaskan' }
-        } catch {
-          return { ...kelas, guruName: 'Informasi Guru tidak tersedia' }
-        }
-      }))
-      setClasses(detailed)
+      setClasses(response.data.map((kelas) => ({
+        ...kelas,
+        guruName: kelas.guru?.nama ?? 'Guru belum ditugaskan',
+      })))
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : 'Kelas tidak dapat dimuat.')
     } finally {
@@ -71,7 +67,7 @@ export default function StudentClassList() {
     <>
       {notice && <p aria-live="polite" className="mb-3 text-sm text-emerald-700">{notice}</p>}
       {error && <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800"><span>{error}</span><Button onClick={() => void loadClasses()} size="small" variant="secondary">Coba lagi</Button></div>}
-      {loading ? <p className="py-8 text-center text-sm text-slate-500">Memuat kelas…</p> : classes.length === 0 ? <div className="rounded-lg border border-dashed border-slate-300 px-5 py-10 text-center"><GraduationCap aria-hidden="true" className="mx-auto size-8 text-slate-400" /><p className="mt-3 font-medium text-slate-700">Kamu belum bergabung ke kelas</p><p className="mt-1 text-sm text-slate-500">Gunakan kode kelas dari Gurumu untuk mulai belajar.</p></div> : (
+      {loading ? <CardGridSkeleton count={2} label="Memuat kelas" cardClassName="min-h-56 rounded-lg border border-slate-200 bg-white p-4 shadow-sm" className="grid gap-4 sm:grid-cols-2" /> : classes.length === 0 ? <div className="rounded-lg border border-dashed border-slate-300 px-5 py-10 text-center"><GraduationCap aria-hidden="true" className="mx-auto size-8 text-slate-400" /><p className="mt-3 font-medium text-slate-700">Kamu belum bergabung ke kelas</p><p className="mt-1 text-sm text-slate-500">Gunakan kode kelas dari Gurumu untuk mulai belajar.</p></div> : (
         <div className="grid gap-4 sm:grid-cols-2">
           {classes.map((kelas) => (
             <article className="rounded-lg border border-slate-200 transition hover:border-teal-300 hover:shadow-sm" key={kelas.id}>
