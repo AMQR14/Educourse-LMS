@@ -6,12 +6,12 @@ import {
 } from "../components/PageComponents";
 
 export default function MaterialsPage({
-  role,
-  classes,
-  materials,
-  download,
-  setModal,
-  confirmAction,
+  role = "siswa",
+  classes = [],
+  materials = [],
+  download = () => {},
+  setModal = () => {},
+  confirmAction = () => {},
 }) {
   return (
     <>

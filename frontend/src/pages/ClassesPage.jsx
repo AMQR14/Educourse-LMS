@@ -6,11 +6,11 @@ import {
 } from "../components/PageComponents";
 
 export default function ClassesPage({
-  role,
-  classes,
-  search,
-  openClass,
-  setModal,
+  role = "siswa",
+  classes = [],
+  search = "",
+  openClass = () => {},
+  setModal = () => {},
 }) {
   return (
     <>

@@ -6,11 +6,11 @@ import {
 } from "../components/PageComponents";
 
 export default function AssignmentsPage({
-  role,
-  classes,
-  tasks,
-  setModal,
-  openClass,
+  role = "siswa",
+  classes = [],
+  tasks = [],
+  setModal = () => {},
+  openClass = () => {},
 }) {
   return (
     <>

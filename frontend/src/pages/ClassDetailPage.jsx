@@ -9,19 +9,19 @@ import {
 } from "../components/PageComponents";
 
 export default function ClassDetailPage({
-  course,
-  content,
-  role,
-  token,
-  refreshKey,
-  tab,
-  setTab,
-  openView,
-  setModal,
-  setNotice,
-  setActiveExam,
-  confirmAction,
-  download,
+  course = {},
+  content = { tasks: [], materials: [], exams: [] },
+  role = "siswa",
+  token = "",
+  refreshKey = 0,
+  tab = "overview",
+  setTab = () => {},
+  openView = () => {},
+  setModal = () => {},
+  setNotice = () => {},
+  setActiveExam = () => {},
+  confirmAction = () => {},
+  download = () => {},
 }) {
   return (
     <>

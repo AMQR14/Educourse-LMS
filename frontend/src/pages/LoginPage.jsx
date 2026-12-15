@@ -1,6 +1,6 @@
 import { Icon } from "../components/PageComponents";
 
-export default function LoginPage({ busy, error, onSubmit }) {
+export default function LoginPage({ busy = false, error = "", onSubmit = () => {} }) {
   return (
     <main className="login-page">
       <div className="login-panel">

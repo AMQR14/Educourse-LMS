@@ -8,6 +8,7 @@ import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import { useConfirm } from "@/components/ui/ConfirmDialogProvider";
 import Input from "@/components/ui/Input";
+import ImportQuestionsExcel from "@/components/exams/ImportQuestionsExcel";
 
 type QuestionKind = "pilihan_ganda" | "essay";
 type OptionDraft = { label: string; teks: string; is_correct: boolean };
@@ -45,6 +46,10 @@ export default function TeacherExamQuestions({ examId }: { examId: number }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [importing, setImporting] = useState(false);
+  const [questionViewMode, setQuestionViewMode] = useState<"list" | "navigation">("list");
+  const [activeQuestionId, setActiveQuestionId] = useState<number | null>(null);
+  const [reviewedQuestionIds, setReviewedQuestionIds] = useState<Set<number>>(() => new Set());
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -86,8 +91,17 @@ export default function TeacherExamQuestions({ examId }: { examId: number }) {
 
   const orderedQuestions = exam?.soal ?? [];
   const canEdit = !exam?.is_published;
+  const activeQuestionIndex = Math.max(0, orderedQuestions.findIndex((item) => item.id === activeQuestionId));
+  const activeQuestion = orderedQuestions[activeQuestionIndex];
+
+  function openQuestion(index: number) {
+    const item = orderedQuestions[index];
+    if (!item) return;
+    setActiveQuestionId(item.id);
+  }
 
   function editQuestion(item: SoalUjian) {
+    setActiveQuestionId(item.id);
     setEditingId(item.id);
     setQuestion({
       soal: item.soal,
@@ -207,6 +221,16 @@ export default function TeacherExamQuestions({ examId }: { examId: number }) {
         `/ujian/${exam.id}/soal/${item.id}`,
         { method: "DELETE" },
       );
+      const removedIndex = orderedQuestions.findIndex((questionItem) => questionItem.id === item.id);
+      if (activeQuestionId === item.id) {
+        const nextQuestion = orderedQuestions[removedIndex + 1] ?? orderedQuestions[removedIndex - 1];
+        setActiveQuestionId(nextQuestion?.id ?? null);
+      }
+      setReviewedQuestionIds((current) => {
+        const next = new Set(current);
+        next.delete(item.id);
+        return next;
+      });
       setNotice("Soal berhasil dihapus.");
       await load();
     } catch (deleteError) {
@@ -307,6 +331,15 @@ export default function TeacherExamQuestions({ examId }: { examId: number }) {
       ) : (
         exam && (
           <>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div aria-label="Mode tampilan soal" className="inline-flex rounded-full border border-slate-200 bg-white p-1" role="group">
+                <Button aria-pressed={questionViewMode === "list"} onClick={() => setQuestionViewMode("list")} size="small" variant={questionViewMode === "list" ? "primary" : "quiet"}>Daftar Soal</Button>
+                <Button aria-pressed={questionViewMode === "navigation"} onClick={() => setQuestionViewMode("navigation")} size="small" variant={questionViewMode === "navigation" ? "primary" : "quiet"}>Navigasi Soal</Button>
+              </div>
+              {canEdit && !importing && <Button onClick={() => setImporting(true)} variant="secondary">Import Soal Excel</Button>}
+            </div>
+            {importing && <ImportQuestionsExcel examId={exam.id} startOrder={Math.max(-1, ...orderedQuestions.map((item) => item.urutan)) + 1} onCancel={() => setImporting(false)} onImported={async () => { await load(); }} />}
+            {questionViewMode === "list" ? (
             <Card
               title={`Daftar soal (${orderedQuestions.length})`}
               description="Gunakan urutan untuk menentukan posisi soal. Perubahan disimpan per soal melalui API."
@@ -371,6 +404,59 @@ export default function TeacherExamQuestions({ examId }: { examId: number }) {
                 </p>
               )}
             </Card>
+            ) : (
+              <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
+                <section className="min-w-0 space-y-4">
+                  {activeQuestion ? (
+                    <Card title={`Soal ${activeQuestionIndex + 1} dari ${orderedQuestions.length}`} description={`${activeQuestion.jenis === "pilihan_ganda" ? "PG" : "ESSAY"} Â· ${activeQuestion.bobot} poin`}>
+                      <div className="whitespace-pre-wrap break-words text-base leading-7 text-slate-900">{activeQuestion.soal}</div>
+                      {activeQuestion.jenis === "pilihan_ganda" ? (
+                        <div className="mt-5 space-y-3">
+                          {activeQuestion.opsi.map((option) => (
+                            <div className={`flex items-start gap-3 rounded-lg border p-3 text-sm ${option.is_correct ? "border-emerald-200 bg-emerald-50" : "border-slate-200 bg-white"}`} key={option.id}>
+                              <span aria-hidden="true" className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-full text-xs font-bold ${option.is_correct ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-600"}`}>{option.is_correct ? "✓" : option.label}</span>
+                              <span><strong className="mr-2">{option.label}.</strong>{option.teks}</span>
+                              {option.is_correct && <span className="ml-auto shrink-0 text-xs font-semibold text-emerald-800">Kunci</span>}
+                            </div>
+                          ))}
+                          <p className="text-sm font-medium text-emerald-800">Kunci jawaban: {activeQuestion.opsi.find((option) => option.is_correct)?.label ?? "Belum tersedia"}</p>
+                        </div>
+                      ) : activeQuestion.kunci_essay ? (
+                        <div className="mt-5 rounded-lg border border-blue-100 bg-blue-50 p-4">
+                          <p className="text-xs font-semibold uppercase tracking-wide text-blue-800">Panduan/kunci essay (Guru)</p>
+                          <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-800">{activeQuestion.kunci_essay}</p>
+                        </div>
+                      ) : <p className="mt-5 rounded-lg bg-slate-50 p-3 text-sm text-slate-500">Tidak ada panduan penilaian essay.</p>}
+                      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
+                        <Button aria-pressed={reviewedQuestionIds.has(activeQuestion.id)} onClick={() => setReviewedQuestionIds((current) => { const next = new Set(current); if (next.has(activeQuestion.id)) next.delete(activeQuestion.id); else next.add(activeQuestion.id); return next; })} size="small" variant={reviewedQuestionIds.has(activeQuestion.id) ? "primary" : "secondary"}>{reviewedQuestionIds.has(activeQuestion.id) ? "✓ Sudah diperiksa" : "Tandai diperiksa"}</Button>
+                        <div className="flex gap-2">
+                          <Button disabled={!canEdit || saving} onClick={() => editQuestion(activeQuestion)} size="small" variant="secondary">Edit</Button>
+                          <Button disabled={!canEdit || saving} onClick={() => void deleteQuestion(activeQuestion)} size="small" variant="danger">Hapus</Button>
+                        </div>
+                      </div>
+                    </Card>
+                  ) : <Card title="Belum ada soal"><p className="text-sm text-slate-500">Belum ada soal. Tambahkan soal melalui formulir di bawah.</p></Card>}
+                  <div className="flex justify-between gap-3">
+                    <Button disabled={!activeQuestion || activeQuestionIndex === 0} onClick={() => openQuestion(activeQuestionIndex - 1)} variant="secondary">Sebelumnya</Button>
+                    <Button disabled={!activeQuestion || activeQuestionIndex >= orderedQuestions.length - 1} onClick={() => openQuestion(activeQuestionIndex + 1)}>Selanjutnya</Button>
+                  </div>
+                </section>
+                <aside className="space-y-4 lg:sticky lg:top-6">
+                  <Card title="Navigasi Soal" description={`${orderedQuestions.length} soal · ${reviewedQuestionIds.size} diperiksa`}>
+                    {orderedQuestions.length ? <div aria-label="Pilih nomor soal" className="grid max-h-80 grid-cols-5 gap-2 overflow-y-auto p-0.5 sm:grid-cols-7 lg:grid-cols-4">
+                      {orderedQuestions.map((item, index) => {
+                        const active = item.id === activeQuestion?.id;
+                        const reviewed = reviewedQuestionIds.has(item.id);
+                        return <button aria-label={`Soal ${index + 1}${reviewed ? ", sudah diperiksa" : ", belum diperiksa"}`} aria-current={active ? "step" : undefined} className={`relative min-h-11 rounded-md border text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${active ? "border-blue-700 bg-blue-700 text-white" : reviewed ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`} key={item.id} onClick={() => openQuestion(index)} type="button">
+                          {index + 1}{reviewed && <span aria-hidden="true" className={`absolute -right-1 -top-1 grid size-4 place-items-center rounded-full text-[10px] ${active ? "bg-white text-emerald-700" : "bg-emerald-600 text-white"}`}>✓</span>}
+                        </button>;
+                      })}
+                    </div> : <p className="text-sm text-slate-500">Nomor soal akan muncul di sini.</p>}
+                    <div className="mt-4 flex flex-wrap gap-3 border-t border-slate-200 pt-3 text-xs text-slate-600"><span><i className="mr-1 inline-block size-3 rounded-sm bg-blue-700 align-middle" />Aktif</span><span><i className="mr-1 inline-block size-3 rounded-sm bg-emerald-100 align-middle ring-1 ring-emerald-300" />Diperiksa</span></div>
+                  </Card>
+                </aside>
+              </div>
+            )}
             {canEdit && (
               <Card
                 title={editingId ? "Edit soal" : "Tambah soal"}

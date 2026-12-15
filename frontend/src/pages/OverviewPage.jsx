@@ -17,17 +17,17 @@ function greeting() {
 }
 
 export default function OverviewPage({
-  role,
-  user,
-  classes,
-  users,
-  teachers,
-  tasks,
-  materials,
-  overdueTasks,
-  openView,
-  openClass,
-  setModal,
+  role = "siswa",
+  user = null,
+  classes = [],
+  users = [],
+  teachers = [],
+  tasks = [],
+  materials = [],
+  overdueTasks = [],
+  openView = () => {},
+  openClass = () => {},
+  setModal = () => {},
 }) {
   return (
     <>

@@ -6,11 +6,11 @@ import {
 } from "../components/PageComponents";
 
 export default function ExamsPage({
-  role,
-  classes,
-  exams,
-  setModal,
-  setActiveExam,
+  role = "siswa",
+  classes = [],
+  exams = [],
+  setModal = () => {},
+  setActiveExam = () => {},
 }) {
   return (
     <>

@@ -1,7 +1,7 @@
 import { EmptyState, Icon, PageHeading } from "../components/PageComponents";
 import { initials, roleLabel } from "../utils/pageUtils";
 
-export default function PeoplePage({ users, search, setModal, confirmAction }) {
+export default function PeoplePage({ users = [], search = "", setModal = () => {}, confirmAction = () => {} }) {
   const visibleUsers = users.filter((person) =>
     `${person.nama} ${person.email}`
       .toLowerCase()

@@ -155,6 +155,16 @@ Alur attempt, timer, hasil, ranking dan grading tetap memakai kontrak API yang t
 
 | `src/app/guru/ujian/[id]/soal/page.tsx` | Route `/guru/ujian/{id}/soal` | Halaman khusus Guru untuk pengelolaan soal, memakai layout dan proteksi role Guru. |
 | `src/components/exams/TeacherExamQuestions.tsx` | Pengelolaan soal ujian Guru | Daftar dan form inline soal, aksi simpan draft atau publikasikan/mulai ujian. |
+| `src/components/exams/ImportQuestionsExcel.tsx` | Import soal pada halaman pengelolaan soal Guru | Upload/drag-and-drop XLSX, preview yang dapat diedit, validasi, penghapusan item, template unduhan, dan kirim serial memakai endpoint soal yang tersedia. |
+| `src/lib/question-text-xlsx.ts` | Parser import Excel | Membaca tabel berbasis header pada sheet Data Soal dan tetap mendukung format teks lama pada sheet Soal. |
+| `public/Template_Import_Soal_Ujian_MYLMS.xlsx` | Template import utama | Template tabel baru dengan sheet Petunjuk dan Data Soal, diunduh dari panel Guru. |
+| `public/Template_Import_Soal_MYLMS_Format_Teks.xlsx` | Template format lama | Tetap tersedia dan dapat diimpor untuk kompatibilitas. |
+| `docs/IMPORT-EXCEL-FORMAT-TEKS.md` | Dokumentasi import Excel | Format kolom A, aturan parser/validasi, API yang digunakan, dan usulan endpoint bulk backend. |
+| `tests/import-question-xlsx.test.mjs` | Uji parser import Excel | Node test untuk template baru/lama, header acak, workbook ZIP/XML, validasi, payload API, dan batas 100 soal; tidak menambah dependency. |
+
+### Import soal Excel format teks
+
+Route `/guru/ujian/{id}/soal` menyediakan panel import template tabel Data Soal dan format teks lama untuk ujian draft. Parser memetakan header secara nama; endpoint yang tersedia menerima satu soal sehingga pengiriman bertahap dipertahankan. Detail format dan kontrak ada di `docs/IMPORT-EXCEL-FORMAT-TEKS.md`.
 | `src/components/exams/ExamWorkspace.tsx` | Daftar dan workspace ujian | Membuat draft dengan tombol lanjut kelola soal; baris draft memiliki aksi mulai ujian. |
 
 | `src/app/siswa/ujian/[id]/page.tsx` | Route `/siswa/ujian/{id}` | Halaman detail, mulai/lanjut, pengerjaan, dan hasil ujian Siswa dengan layout role Siswa. |
