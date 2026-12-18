@@ -15,6 +15,8 @@ import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import { LoadingSkeleton, SkeletonBlock } from "@/components/ui/Skeleton";
 import Input from "@/components/ui/Input";
+import SelectField from "@/components/ui/SelectField";
+import DateTimePicker from "@/components/ui/DateTimePicker";
 
 type FormValues = {
   judul: string;
@@ -57,15 +59,17 @@ export default function TeacherExamFormPage({ examId }: { examId?: number }) {
   const editing = Boolean(examId);
 
   const load = useCallback(async () => {
-    setLoading(true);
+    if (examId) setLoading(true);
     setError("");
     try {
-      const classesResponse = await apiRequest<ApiList<Kelas>>("/kelas");
+      const [classesResponse, examResponse] = await Promise.all([
+        apiRequest<ApiList<Kelas>>("/kelas"),
+        examId
+          ? apiRequest<ApiItem<Ujian>>(`/ujian/${examId}`)
+          : Promise.resolve(null),
+      ]);
       setClasses(classesResponse.data);
-      if (examId) {
-        const examResponse = await apiRequest<ApiItem<Ujian>>(
-          `/ujian/${examId}`,
-        );
+      if (examResponse) {
         const exam = examResponse.data;
         setClassId(String(exam.kelas_id));
         setValues({
@@ -78,10 +82,11 @@ export default function TeacherExamFormPage({ examId }: { examId?: number }) {
           tampilkan_hasil: exam.tampilkan_hasil,
           is_published: exam.is_published,
         });
-      } else
+      } else {
         setClassId(
           (current) => current || classesResponse.data[0]?.id.toString() || "",
         );
+      }
     } catch (loadError) {
       setError(messageOf(loadError));
     } finally {
@@ -115,10 +120,6 @@ export default function TeacherExamFormPage({ examId }: { examId?: number }) {
         tampilkan_hasil: values.tampilkan_hasil,
         is_published: editing ? values.is_published : false,
       };
-      console.log(
-        "input:", values.waktu_mulai, values.waktu_selesai,
-        "sent:", body.waktu_mulai, body.waktu_selesai,
-      );
       let saved: Ujian;
       if (examId)
         saved = (
@@ -195,20 +196,7 @@ export default function TeacherExamFormPage({ examId }: { examId?: number }) {
           {!editing && (
             <label className="block text-sm font-medium" htmlFor="exam-class">
               Kelas
-              <select
-                className="mt-1 block min-h-10 w-full rounded-md border border-slate-300 bg-white px-3"
-                id="exam-class"
-                onChange={(event) => setClassId(event.target.value)}
-                required
-                value={classId}
-              >
-                <option value="">Pilih kelas</option>
-                {classes.map((kelas) => (
-                  <option key={kelas.id} value={kelas.id}>
-                    {kelas.nama}
-                  </option>
-                ))}
-              </select>
+              <SelectField className="mt-1" id="exam-class" onChange={setClassId} options={[{ value: "", label: "Pilih kelas" }, ...classes.map((kelas) => ({ value: String(kelas.id), label: kelas.nama }))]} required value={classId} />
             </label>
           )}
           {editing && (
@@ -248,30 +236,8 @@ export default function TeacherExamFormPage({ examId }: { examId?: number }) {
             />
           </label>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Input
-              id="exam-start"
-              label="Waktu mulai"
-              onChange={(event) =>
-                setValues((current) => ({
-                  ...current,
-                  waktu_mulai: event.target.value,
-                }))
-              }
-              type="datetime-local"
-              value={values.waktu_mulai}
-            />
-            <Input
-              id="exam-end"
-              label="Waktu selesai"
-              onChange={(event) =>
-                setValues((current) => ({
-                  ...current,
-                  waktu_selesai: event.target.value,
-                }))
-              }
-              type="datetime-local"
-              value={values.waktu_selesai}
-            />
+            <DateTimePicker id="exam-start" label="Waktu mulai" onChange={(waktu_mulai) => setValues((current) => ({ ...current, waktu_mulai }))} type="datetime-local" value={values.waktu_mulai} />
+            <DateTimePicker id="exam-end" label="Waktu selesai" onChange={(waktu_selesai) => setValues((current) => ({ ...current, waktu_selesai }))} type="datetime-local" value={values.waktu_selesai} />
           </div>
           <Input
             id="exam-duration"
@@ -287,16 +253,17 @@ export default function TeacherExamFormPage({ examId }: { examId?: number }) {
             type="number"
             value={values.durasi_menit}
           />
-          <div className="space-y-2 text-sm">
+          <div className="space-y-2 text-sm text-slate-700">
             {(
               [
                 ["acak_soal", "Acak urutan soal"],
                 ["tampilkan_hasil", "Tampilkan hasil kepada siswa"],
               ] as const
             ).map(([key, label]) => (
-              <label className="flex items-center gap-2" key={key}>
+              <label className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1 transition-colors hover:bg-[var(--surface-2)]" key={key}>
                 <input
                   checked={values[key]}
+                  className="themed-checkbox"
                   onChange={(event) =>
                     setValues((current) => ({
                       ...current,
@@ -309,9 +276,10 @@ export default function TeacherExamFormPage({ examId }: { examId?: number }) {
               </label>
             ))}
             {editing && (
-              <label className="flex items-center gap-2">
+              <label className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1 transition-colors hover:bg-[var(--surface-2)]">
                 <input
                   checked={values.is_published}
+                  className="themed-checkbox"
                   onChange={(event) =>
                     setValues((current) => ({
                       ...current,

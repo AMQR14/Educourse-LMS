@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ArrowLeft,
   BookOpen,
   CalendarClock,
   ClipboardList,
@@ -28,9 +27,12 @@ import type {
 import { formatDate, formatExamDate } from "@/lib/lms";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
-import { CardGridSkeleton, LoadingSkeleton, SkeletonBlock } from "@/components/ui/Skeleton";
+import { LoadingSkeleton, SkeletonBlock } from "@/components/ui/Skeleton";
 import Input from "@/components/ui/Input";
 import Modal from "@/components/ui/Modal";
+import AddStudentToClass from "@/components/classes/AddStudentToClass";
+import { FilePreview } from "@/components/ui/FileUploadField";
+import { BackButton, BackLink } from "@/components/ui/BackLink";
 
 type StudentMember = Pick<UserRecord, "id" | "nama" | "email" | "nis">;
 type ClassEvent =
@@ -114,6 +116,7 @@ export default function TeacherClassPage({ classId }: { classId: number }) {
   }
 
   async function downloadMaterial(material: UploadMateri) {
+    if (!material.file) return;
     setError("");
     try {
       await saveDownload(
@@ -172,7 +175,48 @@ export default function TeacherClassPage({ classId }: { classId: number }) {
   }
 
   if (loading) {
-    return <div className="mx-auto max-w-5xl"><CardGridSkeleton count={1} label="Memuat kelas" className="grid gap-4" /></div>;
+    return (
+      <div className="mx-auto max-w-5xl space-y-5">
+        <LoadingSkeleton className="space-y-5" label="Memuat ruang kelas">
+          <SkeletonBlock className="h-5 w-44" />
+          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+              <div className="flex flex-1 gap-4">
+                <SkeletonBlock className="size-12 shrink-0 rounded-xl" />
+                <div className="flex-1">
+                  <SkeletonBlock className="h-4 w-32" />
+                  <SkeletonBlock className="mt-3 h-7 w-2/3" />
+                  <SkeletonBlock className="mt-3 h-4 w-full" />
+                  <SkeletonBlock className="mt-2 h-4 w-4/5" />
+                  <SkeletonBlock className="mt-4 h-3 w-40" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:min-w-64">
+                <SkeletonBlock className="h-16 rounded-lg" />
+                <SkeletonBlock className="h-16 rounded-lg" />
+                <SkeletonBlock className="h-16 rounded-lg" />
+                <SkeletonBlock className="h-16 rounded-lg" />
+              </div>
+            </div>
+            <div className="mt-5 flex gap-2 border-t border-slate-100 pt-4">
+              <SkeletonBlock className="h-10 w-32 rounded-full" />
+              <SkeletonBlock className="h-10 w-28 rounded-full" />
+              <SkeletonBlock className="h-10 w-28 rounded-full" />
+            </div>
+          </section>
+          <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div className="border-b border-slate-200 px-5 py-4"><SkeletonBlock className="h-5 w-32" /><SkeletonBlock className="mt-2 h-4 w-64" /></div>
+            <div className="space-y-4 p-5">
+              {[0, 1].map((item) => <div className="rounded-xl border border-slate-200 p-5" key={item}><SkeletonBlock className="h-4 w-24" /><SkeletonBlock className="mt-3 h-6 w-2/3" /><SkeletonBlock className="mt-3 h-4 w-full" /><SkeletonBlock className="mt-4 h-10 w-36 rounded-full" /></div>)}
+            </div>
+          </section>
+          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <SkeletonBlock className="h-5 w-40" />
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((item) => <SkeletonBlock className="h-16 rounded-lg" key={item} />)}</div>
+          </section>
+        </LoadingSkeleton>
+      </div>
+    );
   }
 
   if (!kelas) {
@@ -183,7 +227,7 @@ export default function TeacherClassPage({ classId }: { classId: number }) {
         </p>
         <div className="flex gap-2">
           <Button onClick={() => void loadClass()} size="small" variant="secondary">Coba lagi</Button>
-          <Button onClick={() => router.push("/guru/kelas")} size="small" variant="quiet">Kembali ke kelas</Button>
+          <BackButton onClick={() => router.push("/guru/kelas")}>Kembali ke kelas</BackButton>
         </div>
       </div>
     );
@@ -191,9 +235,7 @@ export default function TeacherClassPage({ classId }: { classId: number }) {
 
   return (
     <div className="mx-auto max-w-5xl space-y-5">
-      <Link className="inline-flex items-center gap-2 text-sm font-semibold text-teal-800 hover:underline" href="/guru/kelas">
-        <ArrowLeft aria-hidden="true" className="size-4" />Semua kelas
-      </Link>
+      <BackLink href="/guru/kelas">Semua kelas</BackLink>
       <Card className="border-teal-100" aria-label={`Kelas ${kelas.nama}`}>
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex gap-4">
@@ -241,13 +283,13 @@ export default function TeacherClassPage({ classId }: { classId: number }) {
               return (
                 <li className="relative pl-12" key={`${item.type}-${item.id}`}>
                   <span className="absolute left-0 top-4 z-10 grid size-10 place-items-center rounded-full border border-slate-200 bg-white text-teal-800"><Icon aria-hidden="true" className="size-5" /></span>
-                  <article className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
+                  <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div><span className="text-xs font-bold uppercase tracking-wide text-teal-800">{label}</span><h2 className="mt-1 text-lg font-bold text-slate-900">{item.data.judul}</h2></div>
                       <time className="flex items-center gap-1.5 text-xs text-slate-500" dateTime={item.date}><CalendarClock aria-hidden="true" className="size-4" />{formatDate(item.date)}</time>
                     </div>
                     {item.data.text && <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-600">{item.data.text}</p>}
-                    {isMaterial && <Button className="mt-4" onClick={() => void downloadMaterial(item.data)} size="small" variant="secondary"><Download aria-hidden="true" className="size-4" />Unduh materi</Button>}
+                    {isMaterial && item.data.file && <div className="mt-4 flex flex-wrap gap-2"><FilePreview fallbackName={item.data.file.split("/").pop()} name={item.data.file.split("/").pop() || item.data.judul} url={`/uploads/${item.data.id}/download`} /><Button onClick={() => void downloadMaterial(item.data)} size="small" variant="secondary"><Download aria-hidden="true" className="size-4" />Unduh materi</Button></div>}
                     {isTask && (
                       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
                         <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-600">
@@ -257,7 +299,7 @@ export default function TeacherClassPage({ classId }: { classId: number }) {
                           <span className={notGraded ? "font-semibold text-amber-800" : "text-emerald-800"}>{notGraded} perlu dinilai</span>
                         </div>
                         <div className="flex flex-wrap gap-2">
-                          {item.data.file && <Button onClick={() => void downloadTask(item.data)} size="small" variant="quiet"><Download aria-hidden="true" className="size-4" />Lampiran</Button>}
+                          {item.data.file && <><FilePreview fallbackName={`tugas-${item.data.id}`} name={`Lampiran tugas · ${item.data.judul}`} url={`/tugas/${item.data.id}/download`} /><Button onClick={() => void downloadTask(item.data)} size="small" variant="quiet"><Download aria-hidden="true" className="size-4" />Lampiran</Button></>}
                           <Button disabled={loadingSubmissions !== null} onClick={() => void openSubmissions(item.data)} size="small" variant="secondary">Lihat pengumpulan</Button>
                         </div>
                       </div>
@@ -276,7 +318,10 @@ export default function TeacherClassPage({ classId }: { classId: number }) {
         )}
       </Card>
 
-      <Card title={`Siswa di kelas (${members.length})`}>
+      <Card
+        headerAction={<AddStudentToClass classId={classId} onAdded={(student) => setMembers((current) => [...current, student].sort((left, right) => left.nama.localeCompare(right.nama)))} />}
+        title={`Siswa di kelas (${members.length})`}
+      >
         {members.length ? (
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {members.map((member) => (
@@ -324,16 +369,16 @@ export default function TeacherClassPage({ classId }: { classId: number }) {
                 catatan: submission.catatan ?? "",
               };
               return (
-                <article className="rounded-lg border border-slate-200 p-4" key={submission.id}>
+                <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm" key={submission.id}>
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div><h3 className="font-semibold text-slate-900">{submission.siswa?.nama ?? `Siswa #${submission.user_id}`}</h3><p className="text-xs text-slate-500">{formatDate(submission.submitted_at)}{submission.terlambat ? " · Terlambat" : ""}</p></div>
                     <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${submission.nilai === null ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-800"}`}>{submission.nilai === null ? "Perlu dinilai" : `Nilai ${submission.nilai}/${selectedTask.nilai_maks}`}</span>
                   </div>
                   <p className="mt-3 whitespace-pre-wrap text-sm text-slate-700">{submission.jawaban || "Tidak ada jawaban teks."}</p>
-                  {submission.file && <Button className="mt-2" onClick={async () => {
+                  {submission.file && <div className="mt-2 flex flex-wrap gap-2"><FilePreview fallbackName={`pengumpulan-${submission.id}`} name={`Jawaban · ${submission.siswa?.nama ?? 'siswa'}`} url={`/pengumpulan/${submission.id}/download`} /><Button onClick={async () => {
                     try { await saveDownload(`/pengumpulan/${submission.id}/download`, `pengumpulan-${submission.id}`); }
                     catch (downloadError) { setError(downloadError instanceof Error ? downloadError.message : "File pengumpulan gagal diunduh."); }
-                  }} size="small" variant="quiet"><Download aria-hidden="true" className="size-4" />Unduh jawaban</Button>}
+                  }} size="small" variant="quiet"><Download aria-hidden="true" className="size-4" />Unduh jawaban</Button></div>}
                   <div className="mt-4 grid gap-3 sm:grid-cols-[9rem_1fr_auto]">
                     <Input id={`class-grade-${submission.id}`} label={`Nilai (maks. ${selectedTask.nilai_maks})`} max={selectedTask.nilai_maks} min={0} onChange={(event) => setGrades((current) => ({ ...current, [submission.id]: { ...value, nilai: event.target.value } }))} type="number" value={value.nilai} />
                     <Input id={`class-feedback-${submission.id}`} label="Catatan" onChange={(event) => setGrades((current) => ({ ...current, [submission.id]: { ...value, catatan: event.target.value } }))} value={value.catatan} />

@@ -35,7 +35,7 @@ export type UploadMateri = {
   kelas_id: number
   judul: string
   text: string | null
-  file: string
+  file: string | null
   mime_type: string | null
   ukuran: number | null
   pengunggah?: { id: number; nama: string }

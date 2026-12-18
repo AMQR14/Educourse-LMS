@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import { apiRequest } from "@/lib/api";
 import type { ApiItem, ApiList, Kelas, SoalUjian, Ujian } from "@/lib/lms";
 import Button from "@/components/ui/Button";
@@ -9,7 +10,12 @@ import Card from "@/components/ui/Card";
 import { LoadingSkeleton, SkeletonBlock } from "@/components/ui/Skeleton";
 import { useConfirm } from "@/components/ui/ConfirmDialogProvider";
 import Input from "@/components/ui/Input";
-import ImportQuestionsExcel from "@/components/exams/ImportQuestionsExcel";
+import { BackButton } from "@/components/ui/BackLink";
+import SelectField from "@/components/ui/SelectField";
+
+const ImportQuestionsExcel = dynamic(
+  () => import("@/components/exams/ImportQuestionsExcel"),
+);
 
 type QuestionKind = "pilihan_ganda" | "essay";
 type OptionDraft = { label: string; teks: string; is_correct: boolean };
@@ -305,9 +311,7 @@ export default function TeacherExamQuestions({ examId }: { examId: number }) {
             Tambahkan dan susun soal. Setiap soal disimpan langsung ke ujian.
           </p>
         </div>
-        <Button onClick={() => router.push("/guru/ujian")} variant="secondary">
-          Kembali ke kelola ujian
-        </Button>
+        <BackButton onClick={() => router.push("/guru/ujian")}>Kembali ke kelola ujian</BackButton>
       </div>
       {error && (
         <p
@@ -477,20 +481,18 @@ export default function TeacherExamQuestions({ examId }: { examId: number }) {
                     htmlFor="question-kind"
                   >
                     Jenis soal
-                    <select
-                      className="mt-1 block min-h-10 w-full rounded-md border border-slate-300 px-3"
+                    <SelectField
+                      className="mt-1"
                       disabled={Boolean(editingId)}
                       id="question-kind"
-                      onChange={(event) => {
-                        const jenis = event.target.value as QuestionKind;
+                      onChange={(value) => {
+                        const jenis = value as QuestionKind;
                         setQuestion((current) => ({ ...current, jenis }));
                         setOptions(emptyOptions());
                       }}
+                      options={[{ value: "pilihan_ganda", label: "Pilihan ganda" }, { value: "essay", label: "Esai" }]}
                       value={question.jenis}
-                    >
-                      <option value="pilihan_ganda">Pilihan ganda</option>
-                      <option value="essay">Esai</option>
-                    </select>
+                    />
                   </label>
                   <label
                     className="block text-sm font-medium"

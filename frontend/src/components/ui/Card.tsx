@@ -20,11 +20,11 @@ export default function Card({
 
   return (
     <section
-      className={`overflow-hidden rounded-md border border-slate-200 bg-white shadow-sm ${className}`.trim()}
+      className={`overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm ${className}`.trim()}
       {...sectionProps}
     >
       {hasHeader && (
-        <header className="flex flex-col gap-3 border-b border-slate-200 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <header className="flex flex-col gap-3 border-b border-slate-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div>
             {title && <h2 className="text-base font-semibold text-slate-900">{title}</h2>}
             {description && <p className="mt-1 text-sm leading-5 text-slate-600">{description}</p>}
@@ -32,7 +32,7 @@ export default function Card({
           {headerAction}
         </header>
       )}
-      <div className="p-4 sm:p-5">{children}</div>
+      <div className="p-5 sm:p-6">{children}</div>
     </section>
   )
 }

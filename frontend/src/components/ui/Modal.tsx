@@ -48,7 +48,7 @@ export default function Modal({
     <dialog
       aria-describedby={description ? descriptionId : undefined}
       aria-labelledby={titleId}
-      className={`m-auto ${isOpen ? 'flex' : 'hidden'} max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-950/45 backdrop:backdrop-blur-[2px] sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100%-2rem)] ${sizeClasses[size]}`}
+      className={`fixed left-1/2 top-1/2 m-0 ${isOpen ? 'flex' : 'hidden'} max-h-[80vh] w-[calc(100%-1rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-visible rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-950/45 backdrop:backdrop-blur-[2px] sm:w-[calc(100%-2rem)] ${sizeClasses[size]}`}
       onCancel={(event) => {
         // Parent tetap menjadi sumber status; Escape meminta parent menutup dialog.
         event.preventDefault()
@@ -78,7 +78,7 @@ export default function Modal({
         {children}
       </div>
 
-      <footer className="flex shrink-0 flex-col gap-2 border-t border-slate-200 bg-slate-50 px-4 py-3 sm:flex-row sm:justify-end sm:px-6 [&>button]:w-full sm:[&>button]:w-auto">
+      <footer className="flex shrink-0 flex-col gap-2 rounded-b-2xl border-t border-slate-200 bg-slate-50 px-4 py-3 sm:flex-row sm:justify-end sm:px-6 [&>button]:w-full sm:[&>button]:w-auto">
         {footer ?? <Button onClick={onClose} variant="secondary">Tutup</Button>}
       </footer>
     </dialog>

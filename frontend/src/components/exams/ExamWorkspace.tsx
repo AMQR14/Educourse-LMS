@@ -32,6 +32,8 @@ import Input from "@/components/ui/Input";
 import Modal from "@/components/ui/Modal";
 import Table, { type TableColumn } from "@/components/ui/Table";
 import { CardGridSkeleton, LoadingSkeleton, SkeletonBlock } from "@/components/ui/Skeleton";
+import SelectField from "@/components/ui/SelectField";
+import DateTimePicker from "@/components/ui/DateTimePicker";
 
 type ExamRow = Ujian & {
   namaKelas: string;
@@ -1227,39 +1229,10 @@ export default function ExamWorkspace({ role }: { role: "guru" | "siswa" }) {
           {notice}
         </p>
       )}
-      {isTeacher && (
-        <Card
-          description="Ujian dibuat untuk satu kelas dan mengikuti aturan waktu backend."
-          headerAction={
-            <Button onClick={() => router.push("/guru/ujian/baru")}>
-              Buat ujian
-            </Button>
-          }
-          title="Kelola ujian"
-        >
-          <label
-            className="block max-w-md text-sm font-medium"
-            htmlFor="exam-class"
-          >
-            Kelas
-            <select
-              className="mt-1 block min-h-10 w-full rounded-md border border-slate-300 bg-white px-3"
-              id="exam-class"
-              onChange={(event) => setClassId(event.target.value)}
-              value={classId}
-            >
-              <option value="">Pilih kelas</option>
-              {classes.map((kelas) => (
-                <option key={kelas.id} value={kelas.id}>
-                  {kelas.nama}
-                </option>
-              ))}
-            </select>
-          </label>
-        </Card>
-      )}
       <Card
         aria-label="Daftar ujian"
+        description={isTeacher ? "Ujian dan hasil untuk kelas yang Anda ampu." : "Ujian dari kelas yang Anda ikuti."}
+        headerAction={isTeacher ? <Button onClick={() => router.push("/guru/ujian/baru")}>Buat ujian</Button> : undefined}
         title={isTeacher ? "Daftar ujian" : "Ujian dari kelas saya"}
       >
         <div className="mb-4 grid gap-3 sm:grid-cols-[1fr_12rem]">
@@ -1277,27 +1250,18 @@ export default function ExamWorkspace({ role }: { role: "guru" | "siswa" }) {
             >
               Status
             </label>
-            <select
-              className="block min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
-              id="exam-status"
-              onChange={(event) => setStatusFilter(event.target.value)}
-              value={statusFilter}
-            >
-              <option value="">Semua status</option>
-              <option value="published">Dipublikasikan</option>
-              {isTeacher && <option value="draft">Draft</option>}
-            </select>
+            <SelectField className="mt-1" id="exam-status" onChange={setStatusFilter} options={[{ value: "", label: "Semua status" }, { value: "published", label: "Dipublikasikan" }, ...(isTeacher ? [{ value: "draft", label: "Draft" }] : [])]} value={statusFilter} />
           </div>
         </div>
         {loading ? (
-          <CardGridSkeleton count={3} label="Memuat ujian" cardClassName="flex min-h-72 flex-col rounded-lg border border-slate-200 bg-white p-4 shadow-sm" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" />
+          <CardGridSkeleton count={3} label="Memuat ujian" cardClassName="flex min-h-72 flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" />
         ) : error ? (
           <div className="py-8 text-center text-sm text-red-700">
             Daftar ujian gagal dimuat. Periksa pesan di atas, lalu muat ulang
             halaman.
           </div>
         ) : filteredExams.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-slate-300 px-5 py-10 text-center">
+          <div className="rounded-xl border border-dashed border-slate-300 px-5 py-10 text-center">
             <FileQuestion aria-hidden="true" className="mx-auto size-8 text-slate-400" />
             <p className="mt-3 font-medium text-slate-700">
               {exams.length ? "Tidak ada ujian yang cocok" : "Belum ada ujian"}
@@ -1324,7 +1288,7 @@ export default function ExamWorkspace({ role }: { role: "guru" | "siswa" }) {
                       : "Status tidak tersedia";
               return (
                 <article
-                  className="flex min-h-72 flex-col rounded-lg border border-slate-200 p-4"
+                  className="flex min-h-72 flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-teal-200 hover:shadow-md"
                   key={exam.id}
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -1373,7 +1337,7 @@ export default function ExamWorkspace({ role }: { role: "guru" | "siswa" }) {
                       {schedule}
                     </p>
                   </div>
-                  <div className="mt-auto flex flex-wrap gap-2 pt-5">
+                  <div className="mt-auto flex flex-wrap gap-2 border-t border-slate-100 pt-4">
                     <Button
                       onClick={() =>
                         router.push(
@@ -1394,7 +1358,7 @@ export default function ExamWorkspace({ role }: { role: "guru" | "siswa" }) {
                             router.push(`/guru/ujian/${exam.id}/soal`)
                           }
                           size="small"
-                          variant="quiet"
+                          variant="secondary"
                         >
                           Kelola soal
                         </Button>
@@ -1413,7 +1377,7 @@ export default function ExamWorkspace({ role }: { role: "guru" | "siswa" }) {
                             router.push(`/guru/ujian/${exam.id}/edit`)
                           }
                           size="small"
-                          variant="quiet"
+                          variant="secondary"
                         >
                           <Pencil aria-hidden="true" className="size-4" />
                           Edit
@@ -1493,20 +1457,7 @@ export default function ExamWorkspace({ role }: { role: "guru" | "siswa" }) {
               htmlFor="exam-form-class"
             >
               Kelas
-              <select
-                className="mt-1 block min-h-10 w-full rounded-md border border-slate-300 px-3"
-                id="exam-form-class"
-                onChange={(event) => setClassId(event.target.value)}
-                required
-                value={classId}
-              >
-                <option value="">Pilih kelas</option>
-                {classes.map((kelas) => (
-                  <option key={kelas.id} value={kelas.id}>
-                    {kelas.nama}
-                  </option>
-                ))}
-              </select>
+              <SelectField className="mt-1" id="exam-form-class" onChange={setClassId} options={[{ value: "", label: "Pilih kelas" }, ...classes.map((kelas) => ({ value: String(kelas.id), label: kelas.nama }))]} required value={classId} />
             </label>
           )}
           <Input
@@ -1529,24 +1480,8 @@ export default function ExamWorkspace({ role }: { role: "guru" | "siswa" }) {
               value={examForm.text}
             />
           </label>
-          <Input
-            id="exam-start"
-            label="Waktu mulai"
-            onChange={(event) =>
-              setExamForm({ ...examForm, waktu_mulai: event.target.value })
-            }
-            type="datetime-local"
-            value={examForm.waktu_mulai}
-          />
-          <Input
-            id="exam-end"
-            label="Waktu selesai"
-            onChange={(event) =>
-              setExamForm({ ...examForm, waktu_selesai: event.target.value })
-            }
-            type="datetime-local"
-            value={examForm.waktu_selesai}
-          />
+          <DateTimePicker id="exam-start" label="Waktu mulai" onChange={(waktu_mulai) => setExamForm({ ...examForm, waktu_mulai })} type="datetime-local" value={examForm.waktu_mulai} />
+          <DateTimePicker id="exam-end" label="Waktu selesai" onChange={(waktu_selesai) => setExamForm({ ...examForm, waktu_selesai })} type="datetime-local" value={examForm.waktu_selesai} />
           <Input
             id="exam-duration"
             label="Durasi (menit, 1–600)"
@@ -1558,16 +1493,17 @@ export default function ExamWorkspace({ role }: { role: "guru" | "siswa" }) {
             type="number"
             value={examForm.durasi_menit}
           />
-          <div className="space-y-2 text-sm">
+          <div className="space-y-2 text-sm text-slate-700">
             {(
               [
                 ["acak_soal", "Acak urutan soal"],
                 ["tampilkan_hasil", "Tampilkan hasil kepada siswa"],
               ] as const
             ).map(([key, label]) => (
-              <label className="flex items-center gap-2" key={key}>
+              <label className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1 transition-colors hover:bg-[var(--surface-2)]" key={key}>
                 <input
                   checked={examForm[key]}
+                  className="themed-checkbox"
                   onChange={(event) =>
                     setExamForm({ ...examForm, [key]: event.target.checked })
                   }
@@ -1577,9 +1513,10 @@ export default function ExamWorkspace({ role }: { role: "guru" | "siswa" }) {
               </label>
             ))}
             {editingExam && (
-              <label className="flex items-center gap-2">
+              <label className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1 transition-colors hover:bg-[var(--surface-2)]">
                 <input
                   checked={examForm.is_published}
+                  className="themed-checkbox"
                   onChange={(event) =>
                     setExamForm({
                       ...examForm,
@@ -1656,7 +1593,7 @@ export default function ExamWorkspace({ role }: { role: "guru" | "siswa" }) {
                     {examDetail.soal?.length ? (
                       examDetail.soal.map((question) => (
                         <article
-                          className="rounded-lg border border-slate-200 p-3"
+                          className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
                           key={question.id}
                         >
                           <div className="flex flex-wrap justify-between gap-2">
@@ -1826,7 +1763,7 @@ export default function ExamWorkspace({ role }: { role: "guru" | "siswa" }) {
                     ) : (
                       results.map((result) => (
                         <article
-                          className="rounded-lg border border-slate-200 p-3"
+                          className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
                           key={result.id}
                         >
                           <p className="font-medium">
@@ -2296,15 +2233,7 @@ export default function ExamWorkspace({ role }: { role: "guru" | "siswa" }) {
                 htmlFor="question-kind"
               >
                 Jenis soal
-                <select
-                  className="mt-1 block min-h-10 w-full rounded-md border border-slate-300 px-3"
-                  disabled
-                  id="question-kind"
-                  value={questionForm.jenis}
-                >
-                  <option value="pilihan_ganda">Pilihan ganda</option>
-                  <option value="essay">Essay</option>
-                </select>
+                <SelectField className="mt-1" disabled id="question-kind" onChange={() => {}} options={[{ value: "pilihan_ganda", label: "Pilihan ganda" }, { value: "essay", label: "Esai" }]} value={questionForm.jenis} />
               </label>
               <label
                 className="block text-sm font-medium"
@@ -2638,13 +2567,12 @@ export default function ExamWorkspace({ role }: { role: "guru" | "siswa" }) {
                           htmlFor="draft-kind"
                         >
                           Jenis soal
-                          <select
-                            className="mt-1 block min-h-10 w-full rounded-md border border-slate-300 px-3"
+                          <SelectField
+                            className="mt-1"
                             disabled={Boolean(uncertainDrafts[draft.key])}
                             id="draft-kind"
-                            onChange={(event) => {
-                              const jenis = event.target
-                                .value as QuestionForm["jenis"];
+                            onChange={(value) => {
+                              const jenis = value as QuestionForm["jenis"];
                               updateDraft({
                                 jenis,
                                 options:
@@ -2655,11 +2583,9 @@ export default function ExamWorkspace({ role }: { role: "guru" | "siswa" }) {
                                   jenis === "essay" ? draft.kunci_essay : "",
                               });
                             }}
+                            options={[{ value: "pilihan_ganda", label: "Pilihan ganda" }, { value: "essay", label: "Esai" }]}
                             value={draft.jenis}
-                          >
-                            <option value="pilihan_ganda">Pilihan ganda</option>
-                            <option value="essay">Esai</option>
-                          </select>
+                          />
                         </label>
                         <label
                           className="block text-sm font-medium"

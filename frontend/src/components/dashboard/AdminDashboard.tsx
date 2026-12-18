@@ -157,7 +157,7 @@ export default function AdminDashboard() {
     <LoadingSkeleton className="space-y-5" label="Memuat analitik admin">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {Array.from({ length: 4 }, (_, index) => (
-          <div className="rounded-md border border-slate-200 bg-white p-5 shadow-sm" key={index}>
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm" key={index}>
             <SkeletonBlock className="h-4 w-28" />
             <SkeletonBlock className="mt-5 h-9 w-20" />
             <SkeletonBlock className="mt-3 h-3 w-36" />
@@ -166,7 +166,7 @@ export default function AdminDashboard() {
       </div>
       <div className="grid gap-5 lg:grid-cols-2">
         {Array.from({ length: 4 }, (_, index) => (
-          <div className="rounded-md border border-slate-200 bg-white p-5 shadow-sm" key={index}>
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm" key={index}>
             <SkeletonBlock className="h-5 w-40" />
             <SkeletonBlock className="mt-5 h-36 w-full rounded-lg" />
             <SkeletonBlock className="mt-5 h-3 w-3/4" />
@@ -199,7 +199,7 @@ export default function AdminDashboard() {
         {stats.map((stat) => {
           const Icon = stat.icon
           return (
-            <article className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm" key={stat.title}>
+            <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm" key={stat.title}>
               <div className="flex items-center justify-between gap-3">
                 <p className="text-sm font-medium text-slate-600">{stat.title}</p>
                 <span className={`grid size-9 place-items-center rounded-lg ${stat.color}`}><Icon aria-hidden="true" className="size-5" /></span>

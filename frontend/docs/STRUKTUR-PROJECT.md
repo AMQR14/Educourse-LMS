@@ -1,10 +1,10 @@
 # Struktur Project Frontend MYLMS
 
-Inventaris ini mencatat file sumber frontend, konfigurasi, dokumentasi, serta starter Vite yang masih dipertahankan. Folder `node_modules/` berisi dependency npm dan tidak didaftarkan satu per satu.
+Inventaris ini mencatat file sumber frontend, konfigurasi, dan dokumentasi. Folder `node_modules/` berisi dependency npm dan tidak didaftarkan satu per satu.
 
 | File/Folder | Fungsi | Keterangan |
 |---|---|---|
-| `src/` | Kode sumber frontend | Menampung aplikasi Next.js dan starter Vite sementara. |
+| `src/` | Kode sumber frontend | Menampung aplikasi Next.js. |
 | `src/app/` | Routing App Router | Folder route utama Next.js. |
 | `src/app/layout.tsx` | Kerangka bersama halaman | Menetapkan bahasa dokumen, metadata, dan memuat CSS global. |
 | `src/app/page.tsx` | Halaman route `/` | Welcome MYLMS dengan satu tombol Masuk menuju `/login`; tidak memuat preview dashboard atau tautan pendaftaran. |
@@ -40,27 +40,20 @@ Inventaris ini mencatat file sumber frontend, konfigurasi, dokumentasi, serta st
 | `src/app/siswa/ujian/` | Segmen route Ujian Siswa | Bagian dari URL `/siswa/ujian`. |
 | `src/app/siswa/ujian/page.tsx` | Halaman Ujian Siswa | Daftar ujian, jadwal, dan durasi dengan empty state; belum terhubung API. |
 | Admin dan Ujian | Batas route role | Tidak ada `src/app/admin/ujian/` dan Sidebar Admin tidak menampilkan menu Ujian. |
-| `src/main.jsx` | Titik masuk React Vite | Dipertahankan untuk jalur migrasi sementara. |
-| `src/App.jsx` | Demo bawaan Vite | Dipertahankan; bukan halaman Next.js. |
-| `src/App.css` | Style demo Vite | Dipertahankan bersama file starter. |
-| `src/index.css` | Style global demo Vite | Dipertahankan bersama file starter. |
-| `src/assets/` | Aset demo Vite | Berisi gambar hero dan logo React/Vite. |
 | `public/` | Aset publik | Berisi favicon dan ikon SVG starter. |
 | `docs/` | Dokumentasi project | Modul pembelajaran, inventaris file, dan log command. |
 | `docs/MODUL-PEMBELAJARAN.md` | Modul pembelajaran | Materi dan riwayat FASE 1–10, termasuk revisi aturan akun publik. |
 | `docs/STRUKTUR-PROJECT.md` | Inventaris project | Daftar file/folder dan penjelasannya. |
 | `docs/COMMAND-LOG.md` | Log terminal | Mencatat command yang benar-benar dijalankan, termasuk audit dan pengujian FASE 9. |
-| `package.json` | Manifest npm | Dependency dan script Next.js serta script Vite sementara. |
+| `package.json` | Manifest npm | Dependency dan script Next.js. |
 | `package-lock.json` | Kunci dependency npm | Menjaga hasil instalasi dependency konsisten. |
 | `next.config.ts` | Konfigurasi Next.js | Konfigurasi minimal dengan tipe resmi Next.js. |
 | `postcss.config.mjs` | Konfigurasi PostCSS | Memuat plugin `@tailwindcss/postcss`. |
 | `tsconfig.json` | Konfigurasi TypeScript | Pemeriksaan ketat, plugin Next.js, dan alias `@/*`. |
 | `next-env.d.ts` | Referensi tipe Next.js | Dibuat otomatis saat Next.js menyiapkan TypeScript; jangan diedit manual. |
-| `eslint.config.js` | Konfigurasi ESLint | Mengabaikan hasil build Next.js/Vite dan dependency; aturan sumber JS/JSX asal starter tetap berlaku. |
-| `vite.config.js` | Konfigurasi Vite | Dipertahankan selama migrasi. |
-| `index.html` | Dokumen masuk Vite | Dipertahankan untuk jalur Vite sementara. |
-| `README.md` | Petunjuk frontend | Menjelaskan cara menjalankan Next.js, jalur Vite sementara, dan dokumentasi belajar. |
-| `.gitignore` | Pengecualian Git | Mencakup hasil build Next.js/Vite dan dependency; file tipe Next.js tetap dapat disertakan di Git. |
+| `eslint.config.js` | Konfigurasi ESLint | Mengabaikan hasil build Next.js dan dependency. |
+| `README.md` | Petunjuk frontend | Menjelaskan cara menjalankan Next.js dan dokumentasi belajar. |
+| `.gitignore` | Pengecualian Git | Mencakup hasil build Next.js dan dependency; file tipe Next.js tetap dapat disertakan di Git. |
 | `AGENTS.md` | Petunjuk untuk agen coding | Dibuat otomatis oleh Next.js saat server dev dijalankan; bukan file fitur aplikasi. |
 | `node_modules/` | Dependency terpasang | Dibuat/dikelola npm; isinya tidak ditulis tangan. |
 | `node_modules/.bin/` | Shortcut executable npm | Dibuat otomatis oleh npm untuk tool dependency. |

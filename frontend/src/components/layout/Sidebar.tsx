@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import Image from 'next/image'
+import logo from '@/assets/logo-educourse.webp'
 import {
   BookOpen,
   CalendarDays,
@@ -53,7 +55,7 @@ function SidebarNavigation({ items, currentPath, onNavigate, onClose }: Navigati
     <>
       <div className="flex h-20 items-center justify-between border-b border-white/15 px-5">
         <Link aria-label="EduCourse, kembali ke beranda" className="flex min-h-12 min-w-0 flex-1 items-center rounded-lg bg-white px-2 py-1" href="/">
-          <img alt="EduCourse" className="max-h-10 w-full object-contain" src="/logo-educourse.png" />
+          <Image alt="EduCourse" className="max-h-10 w-full object-contain" src={logo} />
         </Link>
         {onClose && (
           <button

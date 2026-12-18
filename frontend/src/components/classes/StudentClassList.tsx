@@ -67,11 +67,11 @@ export default function StudentClassList() {
     <>
       {notice && <p aria-live="polite" className="mb-3 text-sm text-emerald-700">{notice}</p>}
       {error && <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800"><span>{error}</span><Button onClick={() => void loadClasses()} size="small" variant="secondary">Coba lagi</Button></div>}
-      {loading ? <CardGridSkeleton count={2} label="Memuat kelas" cardClassName="min-h-56 rounded-lg border border-slate-200 bg-white p-4 shadow-sm" className="grid gap-4 sm:grid-cols-2" /> : classes.length === 0 ? <div className="rounded-lg border border-dashed border-slate-300 px-5 py-10 text-center"><GraduationCap aria-hidden="true" className="mx-auto size-8 text-slate-400" /><p className="mt-3 font-medium text-slate-700">Kamu belum bergabung ke kelas</p><p className="mt-1 text-sm text-slate-500">Gunakan kode kelas dari Gurumu untuk mulai belajar.</p></div> : (
+      {loading ? <CardGridSkeleton count={2} label="Memuat kelas" cardClassName="min-h-56 rounded-xl border border-slate-200 bg-white p-5 shadow-sm" className="grid gap-4 sm:grid-cols-2" /> : classes.length === 0 ? <div className="rounded-xl border border-dashed border-slate-300 px-5 py-10 text-center"><GraduationCap aria-hidden="true" className="mx-auto size-8 text-slate-400" /><p className="mt-3 font-medium text-slate-700">Kamu belum bergabung ke kelas</p><p className="mt-1 text-sm text-slate-500">Gunakan kode kelas dari Gurumu untuk mulai belajar.</p></div> : (
         <div className="grid gap-4 sm:grid-cols-2">
           {classes.map((kelas) => (
-            <article className="rounded-lg border border-slate-200 transition hover:border-teal-300 hover:shadow-sm" key={kelas.id}>
-              <Link aria-label={`Buka kelas ${kelas.nama}`} className="block rounded-t-lg p-5 focus-visible:outline-offset-[-3px]" href={`/siswa/kelas/${kelas.id}`}>
+            <article className="rounded-xl border border-slate-200 bg-white shadow-sm transition hover:border-teal-200 hover:shadow-md" key={kelas.id}>
+              <Link aria-label={`Buka kelas ${kelas.nama}`} className="block rounded-t-xl p-5 focus-visible:outline-offset-[-3px]" href={`/siswa/kelas/${kelas.id}`}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="grid size-10 place-items-center rounded-lg bg-teal-50 text-teal-700"><GraduationCap aria-hidden="true" className="size-5" /></div>
                   <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">Aktif</span>

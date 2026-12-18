@@ -69,44 +69,69 @@ export default function RoleDashboard({ role }: { role: DashboardRole }) {
     setLoading(true)
     setError(null)
     try {
-      const classResponse = await apiRequest<ApiList<Kelas>>('/kelas')
-      setClassCount(classResponse.data.length)
-
+      const classRequest = apiRequest<ApiList<Kelas>>('/kelas')
       if (role === 'admin') {
-        const [ping, users] = await Promise.all([
+        const [classResponse, ping, users] = await Promise.all([
+          classRequest,
           apiRequest<{ message: string }>('/admin/ping'),
           apiRequest<Paginated<unknown>>('/users?per_page=1'),
         ])
+        setClassCount(classResponse.data.length)
         setAdminMessage(ping.message)
         setUserCount(users.meta.total)
-      } else if (role === 'guru') {
+        return
+      }
+
+      const classResponse = await classRequest
+      setClassCount(classResponse.data.length)
+
+      if (role === 'guru') {
         const taskGroups = await Promise.all(classResponse.data.map(async (kelas) => {
           const [response, examResponse] = await Promise.all([
             apiRequest<ApiList<Tugas>>(`/kelas/${kelas.id}/tugas`),
             apiRequest<ApiList<Ujian>>(`/kelas/${kelas.id}/ujian`),
           ])
-          const submissions = await Promise.all(response.data.map(async (task) => {
-            const submissions = await apiRequest<ApiList<Pengumpulan>>(`/tugas/${task.id}/submissions`)
-            return submissions.data.filter((submission) => submission.nilai === null).map((submission) => ({
-              id: submission.id,
-              tugasId: task.id,
-              judul: task.judul,
-              namaKelas: kelas.nama,
-              namaSiswa: submission.siswa?.nama ?? `Siswa #${submission.user_id}`,
-              submitted_at: submission.submitted_at,
-            }))
-          }))
-          const examsToGrade = await Promise.all(examResponse.data.map(async (exam) => {
-            const resultResponse = await apiRequest<ApiList<HasilUjian>>(`/ujian/${exam.id}/hasil`)
-            const pendingResults = resultResponse.data.filter((result) => result.status === 'menunggu_penilaian')
-            return pendingResults.length ? {
-              id: exam.id,
-              judul: exam.judul,
-              namaKelas: kelas.nama,
-              pendingCount: pendingResults.length,
-              students: pendingResults.map((result) => result.siswa?.nama ?? `Siswa #${result.user_id}`),
-            } : null
-          }))
+          const [submissions, examsToGrade] = await Promise.all([
+            Promise.all(
+              response.data.map(async (task) => {
+                const submissions = await apiRequest<ApiList<Pengumpulan>>(
+                  `/tugas/${task.id}/submissions`,
+                )
+                return submissions.data
+                  .filter((submission) => submission.nilai === null)
+                  .map((submission) => ({
+                    id: submission.id,
+                    tugasId: task.id,
+                    judul: task.judul,
+                    namaKelas: kelas.nama,
+                    namaSiswa:
+                      submission.siswa?.nama ?? `Siswa #${submission.user_id}`,
+                    submitted_at: submission.submitted_at,
+                  }))
+              }),
+            ),
+            Promise.all(
+              examResponse.data.map(async (exam) => {
+                const resultResponse = await apiRequest<ApiList<HasilUjian>>(
+                  `/ujian/${exam.id}/hasil`,
+                )
+                const pendingResults = resultResponse.data.filter(
+                  (result) => result.status === 'menunggu_penilaian',
+                )
+                return pendingResults.length
+                  ? {
+                      id: exam.id,
+                      judul: exam.judul,
+                      namaKelas: kelas.nama,
+                      pendingCount: pendingResults.length,
+                      students: pendingResults.map(
+                        (result) => result.siswa?.nama ?? `Siswa #${result.user_id}`,
+                      ),
+                    }
+                  : null
+              }),
+            ),
+          ])
           return {
             submissions,
             tasks: response.data,
@@ -118,7 +143,7 @@ export default function RoleDashboard({ role }: { role: DashboardRole }) {
         setTeacherExamsToGrade(taskGroups.flatMap((group) => group.examsToGrade))
         setUpcomingExams(taskGroups.flatMap((group) => group.exams).filter((exam) => exam.is_published && (!exam.waktu_mulai || new Date(exam.waktu_mulai).getTime() >= Date.now())).sort((a, b) => (a.waktu_mulai ?? '').localeCompare(b.waktu_mulai ?? '')))
         setOverdueTaskCount(taskGroups.flatMap((group) => group.tasks).filter((task) => task.tenggat && new Date(task.tenggat).getTime() < Date.now()).length)
-      } else {
+        } else {
         const groups = await Promise.all(classResponse.data.map(async (kelas) => {
           const [taskResponse, examResponse] = await Promise.all([
             apiRequest<ApiList<Tugas>>(`/kelas/${kelas.id}/tugas`),
@@ -174,7 +199,7 @@ export default function RoleDashboard({ role }: { role: DashboardRole }) {
       {loading ? <LoadingSkeleton className="space-y-5" label="Memuat dashboard">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 3 }, (_, index) => (
-            <div className="rounded-md border border-slate-200 bg-white p-5 shadow-sm" key={index}>
+            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm" key={index}>
               <SkeletonBlock className="h-4 w-24" />
               <SkeletonBlock className="mt-5 h-9 w-20" />
               <SkeletonBlock className="mt-3 h-3 w-40" />
@@ -183,7 +208,7 @@ export default function RoleDashboard({ role }: { role: DashboardRole }) {
         </div>
         <div className="grid gap-5 lg:grid-cols-2">
           {Array.from({ length: 2 }, (_, index) => (
-            <div className="rounded-md border border-slate-200 bg-white p-5 shadow-sm" key={index}>
+            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm" key={index}>
               <SkeletonBlock className="h-5 w-44" />
               <SkeletonBlock className="mt-5 h-20 w-full rounded-lg" />
               <SkeletonBlock className="mt-4 h-3 w-5/6" />
@@ -202,13 +227,13 @@ export default function RoleDashboard({ role }: { role: DashboardRole }) {
           {(role === 'guru' || role === 'siswa') && <DashboardCardLink href={role === 'guru' ? '/guru/tugas' : '/siswa/tugas'}><Card description={role === 'guru' ? 'Tugas dengan tenggat yang telah lewat.' : 'Tugas yang belum dikumpulkan dan sudah melewati tenggat.'} title="Perlu perhatian"><div className="flex items-center gap-4"><span className="grid size-10 place-items-center rounded-full bg-amber-50 text-amber-700"><AlertTriangle aria-hidden="true" className="size-5" /></span><p className="text-3xl font-semibold text-amber-800">{overdueTaskCount}</p></div></Card></DashboardCardLink>}
         </div>
         {role === 'guru' && upcomingExams.length > 0 && <Card description="Ujian yang dipublikasikan dan jadwalnya belum lewat." title="Ujian mendatang">
-          <div className="grid gap-3 md:grid-cols-2">{upcomingExams.slice(0, 4).map((exam) => <Link className="rounded-lg border border-slate-200 p-4 transition hover:border-teal-300 hover:bg-teal-50/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700" href={`/guru/ujian/${exam.id}`} key={exam.id}><p className="font-bold text-slate-900">{exam.judul}</p><p className="mt-1 text-xs font-semibold text-teal-700">{exam.namaKelas}</p><p className="mt-3 flex items-center gap-2 text-sm text-slate-600"><CalendarClock aria-hidden="true" className="size-4" />{formatExamDate(exam.waktu_mulai)}</p></Link>)}</div>
+          <div className="grid gap-3 md:grid-cols-2">{upcomingExams.slice(0, 4).map((exam) => <Link className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-teal-200 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700" href={`/guru/ujian/${exam.id}`} key={exam.id}><p className="font-bold text-slate-900">{exam.judul}</p><p className="mt-1 text-xs font-semibold text-teal-700">{exam.namaKelas}</p><p className="mt-3 flex items-center gap-2 text-sm text-slate-600"><CalendarClock aria-hidden="true" className="size-4" />{formatExamDate(exam.waktu_mulai)}</p></Link>)}</div>
         </Card>}
         {role === 'guru' && <Card description="Urutan terbaru terlebih dahulu." title="Pengumpulan untuk diperiksa">
           {teacherSubmissions.length === 0 ? <div className="rounded-lg border border-dashed border-slate-300 px-5 py-8 text-center"><CheckCircle2 aria-hidden="true" className="mx-auto size-8 text-emerald-700" /><p className="mt-3 font-medium text-slate-700">Semua pengumpulan sudah diperiksa</p></div> : (
             <div className="grid gap-3 md:grid-cols-2">
               {teacherSubmissions.slice(0, 10).map((submission) => (
-                <Link className="block rounded-lg border border-slate-200 p-4 transition hover:border-teal-300 hover:bg-teal-50/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700" href={`/guru/tugas?task=${submission.tugasId}`} key={submission.id}>
+                <Link className="block rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-teal-200 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700" href={`/guru/tugas?task=${submission.tugasId}`} key={submission.id}>
                   <div className="flex items-start justify-between gap-3">
                     <div><p className="font-bold text-slate-900">{submission.judul}</p><p className="mt-1 text-xs font-semibold text-teal-700">{submission.namaKelas}</p></div>
                     <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">Perlu dinilai</span>
@@ -224,7 +249,7 @@ export default function RoleDashboard({ role }: { role: DashboardRole }) {
           {teacherExamsToGrade.length === 0 ? <div className="rounded-lg border border-dashed border-slate-300 px-5 py-8 text-center"><CheckCircle2 aria-hidden="true" className="mx-auto size-8 text-emerald-700" /><p className="mt-3 font-medium text-slate-700">Tidak ada ujian yang menunggu penilaian</p></div> : (
             <div className="grid gap-3 md:grid-cols-2">
               {teacherExamsToGrade.map((exam) => (
-                <Link className="block rounded-lg border border-slate-200 p-4 transition hover:border-teal-300 hover:bg-teal-50/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700" href={`/guru/ujian/${exam.id}`} key={exam.id}>
+                <Link className="block rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-teal-200 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700" href={`/guru/ujian/${exam.id}`} key={exam.id}>
                   <div className="flex items-start justify-between gap-3">
                     <div><p className="font-bold text-slate-900">{exam.judul}</p><p className="mt-1 text-xs font-semibold text-teal-700">{exam.namaKelas}</p></div>
                     <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">{exam.pendingCount} perlu dinilai</span>
@@ -239,7 +264,7 @@ export default function RoleDashboard({ role }: { role: DashboardRole }) {
           <Card title="Tugas dari kelas saya">
             {studentTasks.length === 0 ? <p className="py-6 text-center text-sm text-slate-500">Belum ada tugas.</p> : <div className="grid gap-3 md:grid-cols-2">
               {studentTasks.slice(0, 10).map((task) => (
-                <Link className="block rounded-lg border border-slate-200 p-4 transition hover:border-teal-300 hover:bg-teal-50/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700" href={`/siswa/tugas?task=${task.id}`} key={task.id}>
+                <Link className="block rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-teal-200 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700" href={`/siswa/tugas?task=${task.id}`} key={task.id}>
                   <div className="flex items-start justify-between gap-3"><p className="font-bold text-slate-900">{task.judul}</p><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${studentStatusClass(task.status)}`}>{task.status}</span></div>
                   <span className="mt-1 inline-block text-xs font-semibold text-teal-800">{task.namaKelas}</span>
                   <p className="mt-4 text-sm text-slate-600">Tenggat: {formatDate(task.tenggat)}</p>
@@ -259,7 +284,7 @@ export default function RoleDashboard({ role }: { role: DashboardRole }) {
           <Card title="Ujian dari kelas saya">
             {studentExams.length === 0 ? <p className="py-6 text-center text-sm text-slate-500">Belum ada ujian tersedia.</p> : <div className="grid gap-3 md:grid-cols-2">
               {studentExams.slice(0, 10).map((exam) => (
-                <Link className="block rounded-lg border border-slate-200 p-4 transition hover:border-teal-300 hover:bg-teal-50/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700" href={`/siswa/ujian/${exam.id}`} key={exam.id}>
+                <Link className="block rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-teal-200 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700" href={`/siswa/ujian/${exam.id}`} key={exam.id}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-start gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-teal-50 text-teal-700"><FileQuestion aria-hidden="true" className="size-5" /></span><div className="min-w-0"><p className="font-bold text-slate-900">{exam.judul}</p><span className="mt-1 inline-block text-xs font-semibold text-teal-800">{exam.namaKelas}</span></div></div>
                     <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${studentStatusClass(exam.status)}`}>{exam.status}</span>
@@ -283,11 +308,11 @@ export default function RoleDashboard({ role }: { role: DashboardRole }) {
         {role === 'admin' && <>
           <Card description="Akses langsung ke bagian administrasi yang paling sering digunakan." title="Kelola sistem">
             <div className="grid gap-3 sm:grid-cols-2">
-              <Link className="group flex items-center justify-between gap-4 rounded-lg border border-slate-200 p-4 transition hover:border-teal-300 hover:bg-teal-50/50" href="/admin/pengguna">
+              <Link className="group flex items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-teal-200 hover:shadow-md" href="/admin/pengguna">
                 <span className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-lg bg-teal-50 text-teal-800"><UsersRound aria-hidden="true" className="size-5" /></span><span><span className="block font-semibold text-slate-900">Pengguna</span><span className="block text-sm text-slate-500">{userCount} akun terdaftar</span></span></span>
                 <ArrowRight aria-hidden="true" className="size-4 text-slate-400 transition group-hover:translate-x-1 group-hover:text-teal-800" />
               </Link>
-              <Link className="group flex items-center justify-between gap-4 rounded-lg border border-slate-200 p-4 transition hover:border-teal-300 hover:bg-teal-50/50" href="/admin/kelas">
+              <Link className="group flex items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-teal-200 hover:shadow-md" href="/admin/kelas">
                 <span className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-lg bg-teal-50 text-teal-800"><BookOpen aria-hidden="true" className="size-5" /></span><span><span className="block font-semibold text-slate-900">Kelas</span><span className="block text-sm text-slate-500">{classCount} kelas tersedia</span></span></span>
                 <ArrowRight aria-hidden="true" className="size-4 text-slate-400 transition group-hover:translate-x-1 group-hover:text-teal-800" />
               </Link>

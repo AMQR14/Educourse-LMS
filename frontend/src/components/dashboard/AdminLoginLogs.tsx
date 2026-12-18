@@ -8,6 +8,7 @@ import Input from '@/components/ui/Input'
 import { apiRequest } from '@/lib/api'
 import { formatDate } from '@/lib/lms'
 import { CardGridSkeleton } from '@/components/ui/Skeleton'
+import SelectField from '@/components/ui/SelectField'
 
 type LoginLog = { id: number; user_id: number | null; nama: string; email: string; role: string; logged_in_at: string }
 type LoginLogsPage = {
@@ -64,9 +65,7 @@ export default function AdminLoginLogs() {
         <Input id="login-log-search" label="Cari nama atau email" onChange={(event) => setSearch(event.target.value)} placeholder="Nama atau email" value={search} />
         <div>
           <label className="mb-1.5 block text-sm font-medium text-slate-800" htmlFor="login-log-role">Role</label>
-          <select className="block min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm" id="login-log-role" onChange={(event) => { setRole(event.target.value); setPage(1) }} value={role}>
-            <option value="">Semua role</option><option value="admin">Admin</option><option value="guru">Guru</option><option value="siswa">Siswa</option>
-          </select>
+          <SelectField id="login-log-role" onChange={(value) => { setRole(value); setPage(1) }} options={[{ value: '', label: 'Semua role' }, { value: 'admin', label: 'Admin' }, { value: 'guru', label: 'Guru' }, { value: 'siswa', label: 'Siswa' }]} value={role} />
         </div>
         <div className="flex items-end"><Button type="submit"><Search aria-hidden="true" className="size-4" />Cari</Button></div>
       </form>

@@ -1,20 +1,29 @@
 'use client'
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { GraduationCap, Pencil, Trash2, UserRound } from 'lucide-react'
+import { Eye, GraduationCap, Pencil, Trash2, UserRound } from 'lucide-react'
 import { ApiError, apiRequest } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import type { ApiItem, Paginated, UserRecord } from '@/lib/lms'
+import { formatDate } from '@/lib/lms'
 import Button from '@/components/ui/Button'
 import Card from '@/components/ui/Card'
 import { useConfirm } from '@/components/ui/ConfirmDialogProvider'
 import Input from '@/components/ui/Input'
 import Modal from '@/components/ui/Modal'
 import { CardGridSkeleton } from '@/components/ui/Skeleton'
+import SelectField from '@/components/ui/SelectField'
 
 type ManagedRole = 'guru' | 'siswa'
 type UserForm = { nama: string; email: string; password: string; nis: string; nik: string; role: ManagedRole }
 type ValidationErrors = Record<string, string[]>
+type UserDetails = UserRecord & {
+  created_at: string
+  last_login_at: string | null
+  classes: Array<{ id: number; nama: string; kode: string; guru?: { id: number; nama: string; email: string } | null; tugas_count?: number; siswa_count?: number; ujians_count?: number; uploads_count?: number }>
+  submissions?: Array<{ id: number; nilai: string | null; submitted_at: string | null; terlambat: boolean; tugas?: { judul: string; kelas?: { nama: string } | null } | null }>
+  exam_attempts?: Array<{ id: number; mulai_at: string; selesai_at: string | null; skor: string; skor_maks: string; status: string; ujian?: { judul: string; kelas?: { nama: string } | null } | null }>
+}
 
 const emptyForm: UserForm = { nama: '', email: '', password: '', nis: '', nik: '', role: 'siswa' }
 const pageSize = 15
@@ -46,6 +55,9 @@ export default function AdminUserManager() {
   const [formError, setFormError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<ValidationErrors>({})
   const [deletingId, setDeletingId] = useState<number | null>(null)
+  const [detailUser, setDetailUser] = useState<UserDetails | null>(null)
+  const [detailLoading, setDetailLoading] = useState(false)
+  const [detailError, setDetailError] = useState<string | null>(null)
 
   const loadUsers = useCallback(async () => {
     setLoading(true)
@@ -91,6 +103,20 @@ export default function AdminUserManager() {
       setIsOpen(true)
     } catch (detailError) {
       setError(errorMessage(detailError))
+    }
+  }
+
+  async function openDetails(row: UserRecord) {
+    setDetailUser(null)
+    setDetailError(null)
+    setDetailLoading(true)
+    try {
+      const result = await apiRequest<ApiItem<UserDetails>>(`/users/${row.id}`)
+      setDetailUser(result.data)
+    } catch (loadError) {
+      setDetailError(errorMessage(loadError))
+    } finally {
+      setDetailLoading(false)
     }
   }
 
@@ -171,10 +197,10 @@ export default function AdminUserManager() {
         {notice && <p aria-live="polite" className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
         <form className="mb-4 grid gap-3 sm:grid-cols-[1fr_12rem_auto]" onSubmit={(event) => { event.preventDefault(); setPage(1); setSearchValue(search.trim()) }}>
           <Input id="user-search" label="Cari pengguna" onChange={(event) => setSearch(event.target.value)} placeholder="Nama atau email" value={search} />
-          <div><label className="mb-1.5 block text-sm font-medium text-slate-800" htmlFor="user-role-filter">Filter role</label><select className="block min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm" id="user-role-filter" onChange={(event) => { setRole(event.target.value); setPage(1) }} value={role}><option value="">Semua role</option><option value="siswa">Siswa</option><option value="guru">Guru</option><option value="admin">Admin</option></select></div>
+          <div><label className="mb-1.5 block text-sm font-medium text-slate-800" htmlFor="user-role-filter">Filter role</label><SelectField id="user-role-filter" onChange={(value) => { setRole(value); setPage(1) }} options={[{ value: '', label: 'Semua role' }, { value: 'siswa', label: 'Siswa' }, { value: 'guru', label: 'Guru' }, { value: 'admin', label: 'Admin' }]} value={role} /></div>
           <div className="flex items-end"><Button type="submit" variant="secondary">Cari</Button></div>
         </form>
-        {loading ? <CardGridSkeleton count={3} label="Memuat pengguna" cardClassName="flex min-h-56 flex-col rounded-lg border border-slate-200 bg-white p-4 shadow-sm" /> : !error && users.length === 0 ? (
+        {loading ? <CardGridSkeleton count={3} label="Memuat pengguna" cardClassName="flex min-h-64 flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm" /> : !error && users.length === 0 ? (
           <div className="rounded-lg border border-dashed border-slate-300 px-5 py-10 text-center">
             <UserRound aria-hidden="true" className="mx-auto size-8 text-slate-400" />
             <p className="mt-3 font-medium text-slate-700">Tidak ada pengguna yang cocok</p>
@@ -183,25 +209,26 @@ export default function AdminUserManager() {
         ) : !error && (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {users.map((row) => (
-              <article className="flex min-h-56 flex-col rounded-lg border border-slate-200 p-4" key={row.id}>
-                <div className="flex items-start gap-3">
+              <article className="flex min-h-64 flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-teal-200 hover:shadow-md" key={row.id}>
+                <div className="flex items-start justify-between gap-3">
                   <span className={`grid size-11 shrink-0 place-items-center rounded-full ${row.role === 'guru' ? 'bg-violet-50 text-violet-800' : row.role === 'admin' ? 'bg-amber-50 text-amber-800' : 'bg-teal-50 text-teal-800'}`}>
                     {row.role === 'guru' ? <GraduationCap aria-hidden="true" className="size-5" /> : <UserRound aria-hidden="true" className="size-5" />}
                   </span>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="truncate font-bold text-slate-900">{row.nama}</h3>
-                    <p className="mt-1 break-all text-sm text-slate-600">{row.email}</p>
-                  </div>
                   <span className={`rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${row.role === 'guru' ? 'bg-violet-50 text-violet-800' : row.role === 'admin' ? 'bg-amber-50 text-amber-800' : 'bg-teal-50 text-teal-800'}`}>{row.role}</span>
                 </div>
-                <div className="mt-4 rounded-lg bg-slate-50 p-3 text-sm">
+                <div className="mt-4 min-w-0">
+                  <h3 className="truncate text-lg font-bold text-slate-900">{row.nama}</h3>
+                  <p className="mt-1 break-all text-sm text-slate-600">{row.email}</p>
+                </div>
+                <div className="mt-4 rounded-xl bg-slate-50 p-3 text-sm">
                   <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{row.role === 'siswa' ? 'NIS' : row.role === 'guru' ? 'NIK' : 'Akun'}</p>
                   <p className="mt-1 font-semibold text-slate-800">{row.role === 'siswa' ? row.nis || 'Belum diisi' : row.role === 'guru' ? row.nik || 'Belum diisi' : 'Administrator'}</p>
                 </div>
-                <div className="mt-auto flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+                <div className="mt-auto grid grid-cols-2 gap-x-2 gap-y-1 border-t border-slate-100 pt-4">
+                  <Button onClick={() => void openDetails(row)} size="small" variant="secondary"><Eye aria-hidden="true" className="size-4" />Detail</Button>
                   {row.role === 'admin' ? <p className="text-xs text-slate-500">Akun admin tidak dikelola di halaman ini.</p> : <>
                     <Button disabled={deletingId !== null} onClick={() => void openEdit(row)} size="small" variant="secondary"><Pencil aria-hidden="true" className="size-4" />Edit</Button>
-                    <Button disabled={deletingId !== null} onClick={() => void deleteUser(row)} size="small" variant="danger"><Trash2 aria-hidden="true" className="size-4" />{deletingId === row.id ? 'Menghapus…' : 'Hapus'}</Button>
+                    <Button disabled={deletingId !== null} onClick={() => void deleteUser(row)} size="small" variant="quiet"><Trash2 aria-hidden="true" className="size-4" />{deletingId === row.id ? 'Menghapus…' : 'Hapus'}</Button>
                   </>}
                 </div>
               </article>
@@ -216,10 +243,29 @@ export default function AdminUserManager() {
           <Input autoComplete="name" error={fieldErrors.nama?.join(' ')} id="user-name" label="Nama" onChange={(event) => updateField('nama', event.target.value)} required value={form.nama} />
           <Input autoComplete="email" error={fieldErrors.email?.join(' ')} id="user-email" label="Email" onChange={(event) => updateField('email', event.target.value)} required type="email" value={form.email} />
           <Input autoComplete={activeUser ? 'new-password' : 'new-password'} error={fieldErrors.password?.join(' ')} id="user-password" label={activeUser ? 'Password baru (opsional)' : 'Password'} minLength={activeUser ? undefined : 8} onChange={(event) => updateField('password', event.target.value)} required={!activeUser} type="password" value={form.password} />
-          <div><label className="mb-1.5 block text-sm font-medium text-slate-800" htmlFor="user-role">Role</label><select className="block min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm" id="user-role" onChange={(event) => updateField('role', event.target.value as ManagedRole)} value={form.role}><option value="siswa">Siswa</option><option value="guru">Guru</option></select></div>
+          <div><label className="mb-1.5 block text-sm font-medium text-slate-800" htmlFor="user-role">Role</label><SelectField id="user-role" onChange={(value) => updateField('role', value as ManagedRole)} options={[{ value: 'siswa', label: 'Siswa' }, { value: 'guru', label: 'Guru' }]} value={form.role} /></div>
           {form.role === 'siswa' ? <Input autoComplete="off" error={fieldErrors.nis?.join(' ')} id="user-nis" label="NIS (opsional)" onChange={(event) => updateField('nis', event.target.value)} value={form.nis} /> : <Input autoComplete="off" error={fieldErrors.nik?.join(' ')} id="user-nik" label="NIK (opsional)" onChange={(event) => updateField('nik', event.target.value)} value={form.nik} />}
           {formError && <p className="text-sm text-red-700" role="alert">{formError}</p>}
         </form>
+      </Modal>
+      <Modal description="Informasi akun, kelas, dan aktivitas pembelajaran pengguna." footer={<Button onClick={() => { setDetailUser(null); setDetailError(null) }} variant="secondary">Tutup</Button>} isOpen={detailLoading || detailUser !== null || detailError !== null} onClose={() => { if (!detailLoading) { setDetailUser(null); setDetailError(null) } }} title={detailUser ? `Detail pengguna · ${detailUser.nama}` : 'Detail pengguna'}>
+        {detailLoading ? <p className="py-8 text-center text-sm text-slate-500">Memuat detail pengguna…</p> : detailError ? <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">{detailError}</p> : detailUser && <div className="max-h-[70vh] space-y-5 overflow-y-auto pr-1">
+          <section className="grid gap-3 rounded-lg bg-slate-50 p-4 text-sm sm:grid-cols-2">
+            <p><span className="block text-xs text-slate-500">Email</span><strong className="break-all text-slate-900">{detailUser.email}</strong></p>
+            <p><span className="block text-xs text-slate-500">Peran</span><strong className="capitalize text-slate-900">{detailUser.role}</strong></p>
+            <p><span className="block text-xs text-slate-500">NIS / NIK</span><strong className="text-slate-900">{detailUser.nis || detailUser.nik || 'Belum diisi'}</strong></p>
+            <p><span className="block text-xs text-slate-500">Akun dibuat</span><strong className="text-slate-900">{formatDate(detailUser.created_at)}</strong></p>
+            <p className="sm:col-span-2"><span className="block text-xs text-slate-500">Login terakhir</span><strong className="text-slate-900">{detailUser.last_login_at ? formatDate(detailUser.last_login_at) : 'Belum ada riwayat login'}</strong></p>
+          </section>
+          <section>
+            <h3 className="mb-2 font-semibold text-slate-900">{detailUser.role === 'guru' ? 'Kelas yang diajar' : 'Kelas yang diikuti'} <span className="font-normal text-slate-500">({detailUser.classes.length})</span></h3>
+            {detailUser.classes.length === 0 ? <p className="rounded-lg bg-slate-50 p-4 text-sm text-slate-500">Tidak ada kelas.</p> : <ul className="space-y-2">{detailUser.classes.map((kelas) => <li className="rounded-lg border border-slate-200 p-3" key={kelas.id}><div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold text-slate-900">{kelas.nama}</p><span className="font-mono text-xs text-slate-500">{kelas.kode}</span></div>{detailUser.role === 'siswa' ? <p className="mt-1 text-sm text-slate-600">Guru: {kelas.guru?.nama ?? 'Belum ditugaskan'} · {kelas.tugas_count ?? 0} tugas</p> : <p className="mt-1 text-sm text-slate-600">{kelas.siswa_count ?? 0} siswa · {kelas.tugas_count ?? 0} tugas · {kelas.ujians_count ?? 0} ujian · {kelas.uploads_count ?? 0} materi</p>}</li>)}</ul>}
+          </section>
+          {detailUser.role === 'siswa' && <>
+            <section><h3 className="mb-2 font-semibold text-slate-900">Pengumpulan tugas <span className="font-normal text-slate-500">({detailUser.submissions?.length ?? 0})</span></h3>{!detailUser.submissions?.length ? <p className="rounded-lg bg-slate-50 p-4 text-sm text-slate-500">Belum ada pengumpulan tugas.</p> : <ul className="divide-y divide-slate-100">{detailUser.submissions.map((submission) => <li className="py-2 text-sm" key={submission.id}><p className="font-medium text-slate-900">{submission.tugas?.judul ?? 'Tugas'} <span className="font-normal text-slate-500">· {submission.tugas?.kelas?.nama ?? 'Kelas'}</span></p><p className="text-slate-600">Nilai: {submission.nilai ?? 'Belum dinilai'} · {submission.terlambat ? 'Terlambat' : 'Tepat waktu'} · {formatDate(submission.submitted_at)}</p></li>)}</ul>}</section>
+            <section><h3 className="mb-2 font-semibold text-slate-900">Percobaan ujian <span className="font-normal text-slate-500">({detailUser.exam_attempts?.length ?? 0})</span></h3>{!detailUser.exam_attempts?.length ? <p className="rounded-lg bg-slate-50 p-4 text-sm text-slate-500">Belum ada percobaan ujian.</p> : <ul className="divide-y divide-slate-100">{detailUser.exam_attempts.map((attempt) => <li className="py-2 text-sm" key={attempt.id}><p className="font-medium text-slate-900">{attempt.ujian?.judul ?? 'Ujian'} <span className="font-normal text-slate-500">· {attempt.ujian?.kelas?.nama ?? 'Kelas'}</span></p><p className="capitalize text-slate-600">Nilai {attempt.skor}/{attempt.skor_maks} · {attempt.status.replaceAll('_', ' ')} · {formatDate(attempt.mulai_at)}</p></li>)}</ul>}</section>
+          </>}
+        </div>}
       </Modal>
     </>
   )
