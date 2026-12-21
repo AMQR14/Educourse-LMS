@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\GuruDashboardController;
+use App\Http\Controllers\SiswaDashboardController;
 use App\Http\Controllers\KelasController;
 use App\Http\Controllers\TugasController;
 use App\Http\Controllers\UjianController;
@@ -32,6 +34,7 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     Route::middleware('role:guru')->group(function () {
+        Route::get('/guru/dashboard', [GuruDashboardController::class, 'index']);
         Route::post('/kelas/{kelasId}/tugas', [TugasController::class, 'store']);
         Route::put('/kelas/{kelasId}/tugas/{tugasId}', [TugasController::class, 'update']);
         Route::delete('/kelas/{kelasId}/tugas/{tugasId}', [TugasController::class, 'destroy']);
@@ -50,6 +53,7 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     Route::middleware('role:siswa')->group(function () {
+        Route::get('/siswa/dashboard', [SiswaDashboardController::class, 'index']);
         Route::post('/kelas/join', [KelasController::class, 'join']);
         Route::delete('/kelas/{kelasId}/leave', [KelasController::class, 'leave']);
         Route::post('/tugas/{tugasId}/submit', [TugasController::class, 'submit']);

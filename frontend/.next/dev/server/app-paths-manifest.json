@@ -1,0 +1,9 @@
+{
+  "/(workspace)/admin/page": "app/(workspace)/admin/page.js",
+  "/(workspace)/guru/kelas/page": "app/(workspace)/guru/kelas/page.js",
+  "/(workspace)/guru/page": "app/(workspace)/guru/page.js",
+  "/(workspace)/guru/tugas/page": "app/(workspace)/guru/tugas/page.js",
+  "/(workspace)/login/page": "app/(workspace)/login/page.js",
+  "/_not-found/page": "app/_not-found/page.js",
+  "/page": "app/page.js"
+}
