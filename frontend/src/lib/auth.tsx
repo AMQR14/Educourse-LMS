@@ -12,6 +12,7 @@ export type AuthUser = {
   nis: string | null
   nik: string | null
   role: string
+  profile_picture?: string | null
 }
 
 type LoginResponse = {

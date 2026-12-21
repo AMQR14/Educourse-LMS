@@ -187,6 +187,7 @@ export default function ExamWorkspace({ role }: { role: "guru" | "siswa" }) {
   const [reconcilingDraft, setReconcilingDraft] = useState<string | null>(null);
   const [classMembers, setClassMembers] = useState<ClassMember[] | null>(null);
   const [search, setSearch] = useState("");
+  const [classFilter, setClassFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [results, setResults] = useState<HasilUjian[]>([]);
   const [gradeForm, setGradeForm] = useState<
@@ -402,7 +403,7 @@ export default function ExamWorkspace({ role }: { role: "guru" | "siswa" }) {
       text: examForm.text.trim() || null,
       waktu_mulai: localDateTimeForApi(examForm.waktu_mulai),
       waktu_selesai: localDateTimeForApi(examForm.waktu_selesai),
-      durasi_menit: examForm.durasi_menit
+      durasi_menit: examForm.durasi_menit.trim()
         ? Number(examForm.durasi_menit)
         : null,
       acak_soal: examForm.acak_soal,
@@ -1171,10 +1172,11 @@ export default function ExamWorkspace({ role }: { role: "guru" | "siswa" }) {
     const matchesSearch = `${exam.judul} ${exam.text ?? ""} ${exam.namaKelas}`
       .toLowerCase()
       .includes(search.trim().toLowerCase());
+    const matchesClass = !classFilter || String(exam.kelas_id) === classFilter;
     const matchesStatus =
       !statusFilter ||
       (statusFilter === "published" ? exam.is_published : !exam.is_published);
-    return matchesSearch && matchesStatus;
+    return matchesSearch && matchesClass && matchesStatus;
   });
   const completedResults = results.filter(
     (result) => result.status === "selesai",
@@ -1235,7 +1237,7 @@ export default function ExamWorkspace({ role }: { role: "guru" | "siswa" }) {
         headerAction={isTeacher ? <Button onClick={openNewExam}>Buat ujian</Button> : undefined}
         title={isTeacher ? "Daftar ujian" : "Ujian dari kelas saya"}
       >
-        <div className="mb-4 grid gap-3 sm:grid-cols-[1fr_12rem]">
+        <div className="mb-4 grid gap-3 sm:grid-cols-[1fr_12rem_12rem]">
           <Input
             id="exam-search"
             label="Cari ujian"
@@ -1246,11 +1248,31 @@ export default function ExamWorkspace({ role }: { role: "guru" | "siswa" }) {
           <div>
             <label
               className="mb-1.5 block text-sm font-medium text-slate-800"
+              htmlFor="exam-filter-class"
+            >
+              Filter kelas
+            </label>
+            <SelectField
+              id="exam-filter-class"
+              onChange={setClassFilter}
+              options={[
+                { value: "", label: "Semua kelas" },
+                ...classes.map((kelas) => ({
+                  value: String(kelas.id),
+                  label: kelas.nama,
+                })),
+              ]}
+              value={classFilter}
+            />
+          </div>
+          <div>
+            <label
+              className="mb-1.5 block text-sm font-medium text-slate-800"
               htmlFor="exam-status"
             >
               Status
             </label>
-            <SelectField className="mt-1" id="exam-status" onChange={setStatusFilter} options={[{ value: "", label: "Semua status" }, { value: "published", label: "Dipublikasikan" }, ...(isTeacher ? [{ value: "draft", label: "Draft" }] : [])]} value={statusFilter} />
+            <SelectField id="exam-status" onChange={setStatusFilter} options={[{ value: "", label: "Semua status" }, { value: "published", label: "Dipublikasikan" }, ...(isTeacher ? [{ value: "draft", label: "Draft" }] : [])]} value={statusFilter} />
           </div>
         </div>
         {loading ? (
@@ -1332,7 +1354,7 @@ export default function ExamWorkspace({ role }: { role: "guru" | "siswa" }) {
                       <Clock3 aria-hidden="true" className="size-4" />
                       {exam.durasi_menit
                         ? `${exam.durasi_menit} menit`
-                        : "Durasi tidak ditentukan"}
+                        : "Tanpa batas waktu"}
                       <span aria-hidden="true">·</span>
                       {schedule}
                     </p>
@@ -1449,6 +1471,25 @@ export default function ExamWorkspace({ role }: { role: "guru" | "siswa" }) {
         title={editingExam ? "Edit ujian" : "Buat ujian"}
       >
         <form className="space-y-4" id="exam-form" onSubmit={saveExam}>
+          {!editingExam && (
+            <label className="block text-sm font-medium text-slate-800" htmlFor="exam-class">
+              Kelas
+              <SelectField
+                className="mt-1.5"
+                id="exam-class"
+                onChange={setClassId}
+                options={[
+                  { value: "", label: "Pilih kelas" },
+                  ...classes.map((kelas) => ({
+                    value: String(kelas.id),
+                    label: kelas.nama,
+                  })),
+                ]}
+                required
+                value={classId}
+              />
+            </label>
+          )}
           <Input
             id="exam-title"
             label="Judul"
@@ -1474,6 +1515,7 @@ export default function ExamWorkspace({ role }: { role: "guru" | "siswa" }) {
             <DateTimePicker id="exam-end" label="Waktu selesai" onChange={(waktu_selesai) => setExamForm({ ...examForm, waktu_selesai })} type="datetime-local" value={examForm.waktu_selesai} />
           </div>
           <Input
+            hint="Opsional. Jika dikosongkan, ujian tidak memiliki batas waktu pengerjaan."
             id="exam-duration"
             label="Durasi (menit, 1–600)"
             max={600}
@@ -1481,6 +1523,7 @@ export default function ExamWorkspace({ role }: { role: "guru" | "siswa" }) {
             onChange={(event) =>
               setExamForm({ ...examForm, durasi_menit: event.target.value })
             }
+            placeholder="Kosongkan untuk tanpa batas waktu"
             type="number"
             value={examForm.durasi_menit}
           />
@@ -1557,7 +1600,7 @@ export default function ExamWorkspace({ role }: { role: "guru" | "siswa" }) {
                   Durasi:{" "}
                   {examDetail.durasi_menit
                     ? `${examDetail.durasi_menit} menit`
-                    : "Tidak ditentukan"}
+                    : "Tanpa batas waktu"}
                 </p>
               </div>
               {isTeacher ? (
@@ -2098,14 +2141,17 @@ export default function ExamWorkspace({ role }: { role: "guru" | "siswa" }) {
                   {attempt ? (
                     <div className="flex flex-wrap items-center gap-3 rounded-lg bg-blue-50 p-3 text-sm text-blue-900">
                       <span>
-                        Ujian dimulai {formatExamDate(attempt.mulai_at)}. Batas
-                        waktu: {formatExamDate(attempt.batas_waktu)}
-                        {remainingSeconds !== null && (
-                          <strong className="ml-2">
-                            Sisa {Math.floor(remainingSeconds / 60)}:
-                            {String(remainingSeconds % 60).padStart(2, "0")}
-                          </strong>
-                        )}
+                        Ujian dimulai {formatExamDate(attempt.mulai_at)}
+                        {attempt.batas_waktu
+                          ? `. Batas waktu: ${formatExamDate(attempt.batas_waktu)}`
+                          : "."}
+                        {examDetail.durasi_menit !== null &&
+                          remainingSeconds !== null && (
+                            <strong className="ml-2 tabular-nums">
+                              {Math.floor(remainingSeconds / 60)}:
+                              {String(remainingSeconds % 60).padStart(2, "0")}
+                            </strong>
+                          )}
                       </span>
                       <Button
                         disabled={working}

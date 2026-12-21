@@ -1,12 +1,14 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { Check, ChevronDown } from "lucide-react";
 
 export type SelectOption = {
@@ -38,16 +40,59 @@ export default function SelectField({
 }: Props) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [menuSpacer, setMenuSpacer] = useState(0);
+  const [menuPosition, setMenuPosition] = useState<{
+    top?: number;
+    bottom?: number;
+    left: number;
+    width: number;
+    maxHeight: number;
+  } | null>(null);
+  const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const selected = options.find((option) => option.value === value);
 
+  const updateMenuPosition = useCallback(() => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    const dialog = rootRef.current?.closest("dialog") as HTMLElement | null;
+    const target = dialog ?? document.body;
+    setPortalTarget(target);
+
+    const rect = trigger.getBoundingClientRect();
+    const containerRect = dialog ? dialog.getBoundingClientRect() : null;
+    const spaceBelow = window.innerHeight - rect.bottom - 12;
+    const spaceAbove = rect.top - 12;
+    const placeAbove = spaceBelow < 180 && spaceAbove > spaceBelow;
+    const maxHeight = Math.min(256, Math.max(120, placeAbove ? spaceAbove : spaceBelow));
+
+    const left = containerRect ? rect.left - containerRect.left : rect.left;
+    const top = containerRect
+      ? rect.bottom + 8 - containerRect.top
+      : rect.bottom + 8;
+    const bottom = containerRect
+      ? containerRect.bottom - rect.top + 8
+      : window.innerHeight - rect.top + 8;
+
+    setMenuPosition({
+      left,
+      width: rect.width,
+      maxHeight,
+      ...(placeAbove ? { bottom } : { top }),
+    });
+  }, []);
+
   useEffect(() => {
     if (!open) return;
     const closeOutside = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Node;
+      if (
+        !rootRef.current?.contains(target) &&
+        !listRef.current?.contains(target)
+      ) {
+        setOpen(false);
+      }
     };
     document.addEventListener("pointerdown", closeOutside);
     return () => document.removeEventListener("pointerdown", closeOutside);
@@ -55,59 +100,19 @@ export default function SelectField({
 
   useEffect(() => {
     if (!open) {
-      setMenuSpacer(0);
+      setMenuPosition(null);
       return;
     }
 
-    let settleFrame = 0;
-    const measureFrame = requestAnimationFrame(() => {
-      const menu = listRef.current;
-      if (!menu) return;
-
-      let scrollContainer: HTMLElement | null = null;
-      let ancestor = rootRef.current?.parentElement;
-      while (ancestor) {
-        const overflowY = window.getComputedStyle(ancestor).overflowY;
-        if (overflowY === "auto" || overflowY === "scroll") {
-          scrollContainer = ancestor;
-          break;
-        }
-        ancestor = ancestor.parentElement;
-      }
-
-      const getOverflow = () => {
-        const bottom = menu.getBoundingClientRect().bottom;
-        const boundary =
-          scrollContainer?.getBoundingClientRect().bottom ?? window.innerHeight;
-        return bottom + 12 - boundary;
-      };
-
-      const initialOverflow = getOverflow();
-      if (initialOverflow <= 0) return;
-
-      setMenuSpacer(initialOverflow + 4);
-      settleFrame = requestAnimationFrame(() => {
-        const remainingOverflow = getOverflow();
-        if (remainingOverflow <= 0) return;
-
-        if (scrollContainer) {
-          const maxScroll =
-            scrollContainer.scrollHeight - scrollContainer.clientHeight;
-          scrollContainer.scrollTop = Math.min(
-            maxScroll,
-            scrollContainer.scrollTop + remainingOverflow,
-          );
-        } else {
-          window.scrollBy(0, remainingOverflow);
-        }
-      });
-    });
-
+    updateMenuPosition();
+    const handleReposition = () => updateMenuPosition();
+    window.addEventListener("resize", handleReposition);
+    window.addEventListener("scroll", handleReposition, true);
     return () => {
-      cancelAnimationFrame(measureFrame);
-      cancelAnimationFrame(settleFrame);
+      window.removeEventListener("resize", handleReposition);
+      window.removeEventListener("scroll", handleReposition, true);
     };
-  }, [open]);
+  }, [open, updateMenuPosition]);
 
   function focusOption(index: number) {
     const enabled = options
@@ -188,9 +193,8 @@ export default function SelectField({
 
   return (
     <div
-      className={`relative w-full ${className}`.trim()}
+      className={`relative w-full text-sm font-normal ${className}`.trim()}
       ref={rootRef}
-      style={{ paddingBottom: open ? menuSpacer : 0 }}
     >
       <button
         aria-activedescendant={open ? `${id}-option-${activeIndex}` : undefined}
@@ -215,14 +219,24 @@ export default function SelectField({
           className={`size-4 shrink-0 text-teal-800 transition-transform ${open ? "rotate-180" : ""}`}
         />
       </button>
-      {open && (
-        <div
-          className="absolute z-50 mt-2 flex max-h-64 w-full flex-col gap-1 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl ring-1 ring-slate-900/5"
-          id={`${id}-options`}
-          ref={listRef}
-          role="listbox"
-          aria-labelledby={id}
-        >
+      {open &&
+        menuPosition &&
+        portalTarget &&
+        createPortal(
+          <div
+            className="fixed z-[100] flex flex-col gap-1 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 text-sm shadow-xl ring-1 ring-slate-900/5"
+            id={`${id}-options`}
+            ref={listRef}
+            role="listbox"
+            style={{
+              top: menuPosition.top,
+              bottom: menuPosition.bottom,
+              left: menuPosition.left,
+              width: menuPosition.width,
+              maxHeight: menuPosition.maxHeight,
+            }}
+            aria-labelledby={id}
+          >
           {options.map((option, index) => {
             const isSelected = option.value === value;
             const isActive = activeIndex === index;
@@ -255,8 +269,9 @@ export default function SelectField({
               </button>
             );
           })}
-        </div>
-      )}
+          </div>,
+          portalTarget,
+        )}
     </div>
   );
 }

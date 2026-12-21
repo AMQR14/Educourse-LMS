@@ -11,6 +11,7 @@ const navigationItems: SidebarItem[] = [
   { label: 'Materi', icon: 'materials', href: '/siswa/materi' },
   { label: 'Tugas', icon: 'tasks', href: '/siswa/tugas' },
   { label: 'Ujian', icon: 'exams', href: '/siswa/ujian' },
+  { label: 'Profil', icon: 'profile', href: '/siswa/profil' },
 ]
 
 export default function StudentClassesPage() {

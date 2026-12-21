@@ -18,6 +18,7 @@ class KelasController extends Controller
 
         if ($user->role === 'guru') {
             $kelas = Kelas::where('guru_id', $user->id)
+                ->where('status', Kelas::STATUS_AKTIF)
                 ->withCount([
                     'anggota as siswa_count' => fn ($members) => $members->where('users.role', 'siswa'),
                     'uploads as materials_count',
@@ -27,13 +28,14 @@ class KelasController extends Controller
                 ])
                 ->get();
         } elseif ($user->role === 'siswa') {
-            $kelas = Kelas::with('guru:id,nama')
+            $kelas = Kelas::with('guru:id,nama,profile_picture')
+                ->where('status', Kelas::STATUS_AKTIF)
                 ->whereHas('anggota', fn ($members) => $members
                     ->where('users.id', $user->id)
                     ->where('kelas_user.role', 'siswa'))
                 ->get();
         } else {
-            $kelas = Kelas::with('guru:id,nama')
+            $kelas = Kelas::with('guru:id,nama,profile_picture')
                 ->withCount(['anggota as siswa_count' => fn ($members) => $members->where('users.role', 'siswa')])
                 ->get();
         }
@@ -46,8 +48,12 @@ class KelasController extends Controller
 
     public function show(Request $request, $kelasId): JsonResponse
     {
-        $kelas = Kelas::with('guru:id,nama')->findOrFail($kelasId);
+        $kelas = Kelas::with('guru:id,nama,profile_picture')->findOrFail($kelasId);
         $user = $request->user();
+        if ($user->role !== 'admin' && ! $kelas->isActive()) {
+            return response()->json(['message' => 'Kelas ini masih berstatus draft dan belum dapat diakses.'], 403);
+        }
+
         $boleh = $user->role === 'admin'
             || ($user->role === 'guru' && (int) $kelas->guru_id === (int) $user->id)
             || ($user->role === 'siswa' && KelasUser::where('kelas_id', $kelas->id)
@@ -67,10 +73,10 @@ class KelasController extends Controller
                 'required',
                 'integer',
                 Rule::exists('users', 'id')->where(fn ($query) => $query->where('role', 'guru')),
-                Rule::unique('kelas', 'guru_id'),
             ],
             'nama' => ['required', 'string', 'max:255'],
             'deskripsi' => ['nullable', 'string', 'max:255'],
+            'status' => ['sometimes', 'string', Rule::in([Kelas::STATUS_AKTIF, Kelas::STATUS_DRAFT])],
         ]);
 
         do {
@@ -82,6 +88,7 @@ class KelasController extends Controller
             'nama' => $data['nama'],
             'deskripsi' => $data['deskripsi'] ?? null,
             'kode' => $kode,
+            'status' => $data['status'] ?? Kelas::STATUS_AKTIF,
         ]);
 
         return response()->json([
@@ -99,18 +106,27 @@ class KelasController extends Controller
             return response()->json(['message' => 'Gunakan endpoint penetapan guru untuk mengubah guru kelas.'], 422);
         }
 
-        if ($user->role === 'guru' && (int) $kelas->guru_id !== (int) $user->id) {
-            return response()->json(['message' => 'Anda bukan guru pengampu kelas ini.'], 403);
+        if ($user->role === 'guru') {
+            if ((int) $kelas->guru_id !== (int) $user->id) {
+                return response()->json(['message' => 'Anda bukan guru pengampu kelas ini.'], 403);
+            }
+            if (! $kelas->isActive()) {
+                return response()->json(['message' => 'Kelas ini masih berstatus draft dan belum dapat diakses.'], 403);
+            }
+            if ($request->exists('deskripsi') || $request->exists('status')) {
+                return response()->json(['message' => 'Hanya Admin yang dapat mengubah pengaturan kelas.'], 403);
+            }
         }
 
         $data = $request->validate([
             'nama' => ['sometimes', 'required', 'string', 'max:255'],
             'deskripsi' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'status' => ['sometimes', 'string', Rule::in([Kelas::STATUS_AKTIF, Kelas::STATUS_DRAFT])],
         ]);
 
         $kelas->update($data);
 
-        return response()->json(['message' => 'Kelas berhasil diperbarui.', 'data' => $kelas->fresh()]);
+        return response()->json(['message' => 'Kelas berhasil diperbarui.', 'data' => $kelas->fresh('guru:id,nama')]);
     }
 
     public function assignTeacher(Request $request, $kelasId): JsonResponse
@@ -121,7 +137,6 @@ class KelasController extends Controller
                 'required',
                 'integer',
                 Rule::exists('users', 'id')->where(fn ($query) => $query->where('role', 'guru')),
-                Rule::unique('kelas', 'guru_id')->ignore($kelas->id),
             ],
         ]);
 
@@ -147,6 +162,9 @@ class KelasController extends Controller
     public function members(Request $request, $kelasId): JsonResponse
     {
         $kelas = Kelas::findOrFail($kelasId);
+        if (! $this->isAdmin($request) && ! $kelas->isActive()) {
+            return response()->json(['message' => 'Kelas ini masih berstatus draft dan belum dapat diakses.'], 403);
+        }
         if (! $this->isAdmin($request) && (int) $kelas->guru_id !== (int) $request->user()->id) {
             return response()->json(['message' => 'Anda bukan guru pengampu kelas ini.'], 403);
         }
@@ -154,13 +172,16 @@ class KelasController extends Controller
         return response()->json([
             'data' => $kelas->anggota()->where('kelas_user.role', 'siswa')
                 ->orderBy('users.nama')
-                ->get(['users.id', 'users.nama', 'users.email', 'users.nis']),
+                ->get(['users.id', 'users.nama', 'users.email', 'users.nis', 'users.profile_picture']),
         ]);
     }
 
     public function availableMembers(Request $request, $kelasId): JsonResponse
     {
         $kelas = Kelas::findOrFail($kelasId);
+        if (! $this->isAdmin($request) && ! $kelas->isActive()) {
+            return response()->json(['message' => 'Kelas ini masih berstatus draft dan belum dapat diakses.'], 403);
+        }
         if (! $this->isAdmin($request) && (int) $kelas->guru_id !== (int) $request->user()->id) {
             return response()->json(['message' => 'Anda bukan guru pengampu kelas ini.'], 403);
         }
@@ -182,6 +203,9 @@ class KelasController extends Controller
     public function removeMember(Request $request, $kelasId, $userId): JsonResponse
     {
         $kelas = Kelas::findOrFail($kelasId);
+        if (! $this->isAdmin($request) && ! $kelas->isActive()) {
+            return response()->json(['message' => 'Kelas ini masih berstatus draft dan belum dapat diakses.'], 403);
+        }
         if (! $this->isAdmin($request) && (int) $kelas->guru_id !== (int) $request->user()->id) {
             return response()->json(['message' => 'Anda bukan guru pengampu kelas ini.'], 403);
         }
@@ -200,6 +224,9 @@ class KelasController extends Controller
     public function addMember(Request $request, $kelasId): JsonResponse
     {
         $kelas = Kelas::findOrFail($kelasId);
+        if (! $this->isAdmin($request) && ! $kelas->isActive()) {
+            return response()->json(['message' => 'Kelas ini masih berstatus draft dan belum dapat diakses.'], 403);
+        }
         if (! $this->isAdmin($request) && (int) $kelas->guru_id !== (int) $request->user()->id) {
             return response()->json(['message' => 'Anda bukan guru pengampu kelas ini.'], 403);
         }
@@ -245,6 +272,10 @@ class KelasController extends Controller
 
         if (! $kelas) {
             return response()->json(['message' => 'Kode kelas tidak ditemukan.'], 404);
+        }
+
+        if (! $kelas->isActive()) {
+            return response()->json(['message' => 'Kelas ini masih berstatus draft dan belum dapat diakses.'], 403);
         }
 
         $user = $request->user();

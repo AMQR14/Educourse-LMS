@@ -69,3 +69,32 @@ export function CardGridSkeleton({
     </LoadingSkeleton>
   )
 }
+
+export function TableSkeleton({
+  rows = 5,
+  columns = 5,
+  label = 'Memuat tabel',
+}: {
+  rows?: number
+  columns?: number
+  label?: string
+}) {
+  return (
+    <LoadingSkeleton className="overflow-hidden rounded-lg border border-slate-200 bg-white" label={label}>
+      <div className="grid grid-cols-5 gap-4 border-b border-slate-200 bg-slate-50 px-4 py-3">
+        {Array.from({ length: columns }, (_, colIndex) => (
+          <SkeletonBlock className="h-4 w-20" key={colIndex} />
+        ))}
+      </div>
+      <div className="divide-y divide-slate-100">
+        {Array.from({ length: rows }, (_, rowIndex) => (
+          <div className="grid grid-cols-5 gap-4 px-4 py-3.5" key={rowIndex}>
+            {Array.from({ length: columns }, (_, colIndex) => (
+              <SkeletonBlock className="h-4 w-full" key={colIndex} />
+            ))}
+          </div>
+        ))}
+      </div>
+    </LoadingSkeleton>
+  )
+}

@@ -18,6 +18,9 @@ class UjianController extends Controller
     public function index(Request $request, $kelasId): JsonResponse
     {
         $kelas = Kelas::findOrFail($kelasId);
+        if (! $kelas->isActive()) {
+            return response()->json(['message' => 'Kelas ini masih berstatus draft dan belum dapat diakses.'], 403);
+        }
         $user = $request->user();
         $isGuru = $user->role === 'guru' && (int) $kelas->guru_id === (int) $user->id;
         $isSiswa = $user->role === 'siswa' && $this->anggotaKelas($kelas->id, $user->id);
@@ -59,6 +62,9 @@ class UjianController extends Controller
         $kelas = Kelas::findOrFail($kelasId);
         if ((int) $kelas->guru_id !== (int) $request->user()->id) {
             return response()->json(['message' => 'Anda bukan guru pengampu kelas ini.'], 403);
+        }
+        if (! $kelas->isActive()) {
+            return response()->json(['message' => 'Kelas ini masih berstatus draft dan belum dapat diakses.'], 403);
         }
 
         $data = $request->validate([
@@ -446,13 +452,17 @@ class UjianController extends Controller
 
     private function bolehAkses(Ujian $ujian, $user): bool
     {
-        return ($user->role === 'guru' && (int) $ujian->kelas->guru_id === (int) $user->id)
-            || ($user->role === 'siswa' && $this->anggotaKelas($ujian->kelas_id, $user->id));
+        return $ujian->kelas && $ujian->kelas->isActive() && (
+            ($user->role === 'guru' && (int) $ujian->kelas->guru_id === (int) $user->id)
+            || ($user->role === 'siswa' && $this->anggotaKelas($ujian->kelas_id, $user->id))
+        );
     }
 
     private function guruPemilik(Ujian $ujian, Request $request): bool
     {
         return $request->user()->role === 'guru'
+            && $ujian->kelas
+            && $ujian->kelas->isActive()
             && (int) $ujian->kelas->guru_id === (int) $request->user()->id;
     }
 

@@ -11,7 +11,7 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 const variantClasses: Record<ButtonVariant, string> = {
   primary: 'rounded-full bg-blue-700 text-white hover:bg-blue-800 focus-visible:outline-blue-700',
   secondary: 'rounded-full border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 focus-visible:outline-blue-700',
-  quiet: 'rounded-full bg-transparent text-slate-600 hover:bg-slate-100 focus-visible:outline-blue-700',
+  quiet: 'rounded-full bg-transparent text-slate-600 hover:bg-slate-200/70 hover:text-slate-900 focus-visible:outline-blue-700',
   danger: 'rounded-full bg-red-700 text-white hover:bg-red-800 focus-visible:outline-red-700',
 }
 

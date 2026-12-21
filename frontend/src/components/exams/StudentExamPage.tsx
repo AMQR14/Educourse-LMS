@@ -185,7 +185,7 @@ export default function StudentExamPage({ examId }: Props) {
     {error && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">{error}</p>}
     {notice && <p className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800" role="status">{notice}</p>}
     {!attempt && !result && !resultHidden && <Card title="Ringkasan ujian" description={exam.text || 'Tidak ada deskripsi tambahan.'}>
-      <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-600"><span>Durasi: {exam.durasi_menit ? `${exam.durasi_menit} menit` : 'Tidak ditentukan'}</span><span>Mulai: {formatExamDate(exam.waktu_mulai)}</span><span>Selesai: {formatExamDate(exam.waktu_selesai)}</span><span>Jumlah soal: {questions.length}</span></div>
+      <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-600"><span>Durasi: {exam.durasi_menit ? `${exam.durasi_menit} menit` : 'Tanpa batas waktu'}</span><span>Mulai: {formatExamDate(exam.waktu_mulai)}</span><span>Selesai: {formatExamDate(exam.waktu_selesai)}</span><span>Jumlah soal: {questions.length}</span></div>
       <Button className="mt-5" disabled={working || !exam.is_published || questions.length === 0} onClick={() => void startExam()}>{working ? 'Memproses…' : 'Mulai ujian'}</Button>
     </Card>}
     {result && !attempt && <Card aria-label="Ringkasan hasil ujian" className="border-teal-100" title="Ujian selesai">
@@ -238,7 +238,7 @@ export default function StudentExamPage({ examId }: Props) {
       <div className="flex items-start gap-4"><span className="grid size-12 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-700"><CheckCircle2 aria-hidden="true" className="size-6" /></span><div><h2 className="font-semibold text-slate-900">Jawaban berhasil dikumpulkan</h2><p className="mt-1 text-sm leading-6 text-slate-600">Hasil belum dapat dilihat sesuai pengaturan Guru. Periksa kembali nanti untuk melihat nilai dan umpan balik.</p></div></div>
     </Card>}
     {attempt && <>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-950"><span>Mulai {formatExamDate(attempt.mulai_at)} · Batas {formatExamDate(attempt.batas_waktu)}</span>{secondsLeft !== null && <strong className="text-base">Sisa {Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, '0')}</strong>}</div>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-950"><span>Mulai {formatExamDate(attempt.mulai_at)}{attempt.batas_waktu ? ` · Batas ${formatExamDate(attempt.batas_waktu)}` : ''}</span>{exam.durasi_menit !== null && secondsLeft !== null && <strong className="text-base tabular-nums">{Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, '0')}</strong>}</div>
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <section className="min-w-0 space-y-4">
           {currentQuestion ? <Card title={`Soal ${activeIndex + 1} dari ${questions.length}`} description={`${currentQuestion.jenis === 'pilihan_ganda' ? 'Pilihan ganda' : 'Esai'} · ${currentQuestion.bobot} poin`}>

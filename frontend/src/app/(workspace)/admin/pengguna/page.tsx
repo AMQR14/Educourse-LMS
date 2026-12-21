@@ -12,7 +12,7 @@ const navigationItems: SidebarItem[] = [
 export default function AdminUsersPage() {
   return (
     <DashboardLayout navigationItems={navigationItems} pageTitle="Manajemen Pengguna">
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto max-w-5xl">
         <AdminUserManager />
       </div>
     </DashboardLayout>

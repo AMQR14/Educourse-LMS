@@ -31,10 +31,11 @@ import { LoadingSkeleton, SkeletonBlock } from "@/components/ui/Skeleton";
 import Input from "@/components/ui/Input";
 import Modal from "@/components/ui/Modal";
 import AddStudentToClass from "@/components/classes/AddStudentToClass";
+import ProfileAvatar from "@/components/auth/ProfileAvatar";
 import { FilePreview } from "@/components/ui/FileUploadField";
 import { BackButton, BackLink } from "@/components/ui/BackLink";
 
-type StudentMember = Pick<UserRecord, "id" | "nama" | "email" | "nis">;
+type StudentMember = Pick<UserRecord, "id" | "nama" | "email" | "nis" | "profile_picture">;
 type ClassEvent =
   | { type: "material"; id: number; date: string; data: UploadMateri }
   | { type: "task"; id: number; date: string; data: Tugas }
@@ -249,8 +250,8 @@ export default function TeacherClassPage({ classId }: { classId: number }) {
           </div>
           <div className="grid grid-cols-2 gap-2 sm:min-w-64">
             <div className="rounded-lg bg-slate-50 p-3 text-center"><p className="text-lg font-bold text-slate-900">{members.length}</p><p className="text-xs text-slate-500">Siswa</p></div>
-            <div className="rounded-lg bg-amber-50 p-3 text-center"><p className="text-lg font-bold text-amber-800">{pendingCount}</p><p className="text-xs text-slate-600">Perlu dinilai</p></div>
-            <div className="rounded-lg bg-slate-50 p-3 text-center"><p className="text-lg font-bold text-slate-900">{materials.length}</p><p className="text-xs text-slate-500">Materi</p></div>
+            <Link className="rounded-lg bg-amber-50 p-3 text-center transition hover:bg-amber-100" href="/guru/tugas"><p className="text-lg font-bold text-amber-800">{pendingCount}</p><p className="text-xs text-slate-600">Perlu dinilai</p></Link>
+            <Link className="rounded-lg bg-slate-50 p-3 text-center transition hover:bg-teal-50" href="/guru/materi"><p className="text-lg font-bold text-slate-900">{materials.length}</p><p className="text-xs text-slate-500">Materi</p></Link>
             <div className="rounded-lg bg-slate-50 p-3 text-center"><p className="text-lg font-bold text-slate-900">{tasks.length + exams.length}</p><p className="text-xs text-slate-500">Aktivitas</p></div>
           </div>
         </div>
@@ -280,16 +281,33 @@ export default function TeacherClassPage({ classId }: { classId: number }) {
               const label = isMaterial ? "Materi" : isTask ? "Tugas" : "Ujian";
               const submissionCount = isTask ? item.data.pengumpulan_count ?? 0 : 0;
               const notGraded = isTask ? item.data.pending_submission_count ?? 0 : 0;
+              const detailHref = isMaterial
+                ? `/guru/materi/${item.data.id}`
+                : isTask
+                  ? `/guru/tugas/${item.data.id}`
+                  : `/guru/ujian/${item.data.id}`;
               return (
                 <li className="relative pl-12" key={`${item.type}-${item.id}`}>
                   <span className="absolute left-0 top-4 z-10 grid size-10 place-items-center rounded-full border border-slate-200 bg-white text-teal-800"><Icon aria-hidden="true" className="size-5" /></span>
                   <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
                     <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div><span className="text-xs font-bold uppercase tracking-wide text-teal-800">{label}</span><h2 className="mt-1 text-lg font-bold text-slate-900">{item.data.judul}</h2></div>
+                      <div><span className="text-xs font-bold uppercase tracking-wide text-teal-800">{label}</span><h2 className="mt-1 text-lg font-bold text-slate-900"><Link className="hover:text-teal-800 hover:underline" href={detailHref}>{item.data.judul}</Link></h2></div>
                       <time className="flex items-center gap-1.5 text-xs text-slate-500" dateTime={item.date}><CalendarClock aria-hidden="true" className="size-4" />{formatDate(item.date)}</time>
                     </div>
                     {item.data.text && <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-600">{item.data.text}</p>}
-                    {isMaterial && item.data.file && <div className="mt-4 flex flex-wrap gap-2"><FilePreview fallbackName={item.data.file.split("/").pop()} name={item.data.file.split("/").pop() || item.data.judul} url={`/uploads/${item.data.id}/download`} /><Button onClick={() => void downloadMaterial(item.data)} size="small" variant="secondary"><Download aria-hidden="true" className="size-4" />Unduh materi</Button></div>}
+                    {isMaterial && (
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
+                        <div className="flex flex-wrap gap-2">
+                          {item.data.file && (
+                            <>
+                              <FilePreview fallbackName={item.data.file.split("/").pop()} name={item.data.file.split("/").pop() || item.data.judul} url={`/uploads/${item.data.id}/download`} />
+                              <Button onClick={() => void downloadMaterial(item.data)} size="small" variant="secondary"><Download aria-hidden="true" className="size-4" />Unduh materi</Button>
+                            </>
+                          )}
+                        </div>
+                        <Link className="inline-flex min-h-10 items-center rounded-full border border-slate-300 bg-white px-4 text-base font-medium text-slate-700 hover:bg-slate-50" href={detailHref}>Buka materi</Link>
+                      </div>
+                    )}
                     {isTask && (
                       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
                         <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-600">
@@ -301,13 +319,14 @@ export default function TeacherClassPage({ classId }: { classId: number }) {
                         <div className="flex flex-wrap gap-2">
                           {item.data.file && <><FilePreview fallbackName={`tugas-${item.data.id}`} name={`Lampiran tugas · ${item.data.judul}`} url={`/tugas/${item.data.id}/download`} /><Button onClick={() => void downloadTask(item.data)} size="small" variant="quiet"><Download aria-hidden="true" className="size-4" />Lampiran</Button></>}
                           <Button disabled={loadingSubmissions !== null} onClick={() => void openSubmissions(item.data)} size="small" variant="secondary">Lihat pengumpulan</Button>
+                          <Link className="inline-flex min-h-10 items-center rounded-full border border-slate-300 bg-white px-4 text-base font-medium text-slate-700 hover:bg-slate-50" href={detailHref}>Buka tugas</Link>
                         </div>
                       </div>
                     )}
                     {item.type === "exam" && (
                       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
                         <p className="text-sm text-slate-600">{formatExamDate(item.data.waktu_mulai)}{item.data.durasi_menit ? ` · ${item.data.durasi_menit} menit` : ""}</p>
-                        <Link className="inline-flex min-h-10 items-center rounded-full border border-slate-300 px-4 text-sm font-medium text-slate-700 hover:bg-slate-50" href={`/guru/ujian/${item.data.id}`}>Lihat hasil ujian</Link>
+                        <Link className="inline-flex min-h-10 items-center rounded-full border border-slate-300 px-4 text-base font-medium text-slate-700 hover:bg-slate-50" href={`/guru/ujian/${item.data.id}`}>Lihat hasil ujian</Link>
                       </div>
                     )}
                   </article>
@@ -326,7 +345,7 @@ export default function TeacherClassPage({ classId }: { classId: number }) {
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {members.map((member) => (
               <li className="flex items-center gap-3 rounded-lg border border-slate-200 p-3" key={member.id}>
-                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-teal-50 text-sm font-bold text-teal-800">{member.nama.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}</span>
+                <ProfileAvatar name={member.nama} profilePicture={member.profile_picture} size="md" userId={member.id} />
                 <span className="min-w-0"><span className="block truncate text-sm font-semibold text-slate-900">{member.nama}</span><span className="block truncate text-xs text-slate-500">{member.nis || member.email}</span></span>
               </li>
             ))}

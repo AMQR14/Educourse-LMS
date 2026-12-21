@@ -70,7 +70,7 @@ class UserController extends Controller
 
     public function show(User $user): JsonResponse
     {
-        $userData = $user->only(['id', 'nama', 'email', 'role', 'nis', 'nik', 'created_at']);
+        $userData = $user->only(['id', 'nama', 'email', 'role', 'nis', 'nik', 'profile_picture', 'created_at']);
         $userData['last_login_at'] = LoginLog::query()
             ->where('user_id', $user->id)
             ->latest('logged_in_at')

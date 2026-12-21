@@ -206,7 +206,7 @@ export default function TeacherExamDetailPage({ examId }: Props) {
             </div>
             <div className="rounded-xl border border-slate-200 p-4">
               <dt className="text-xs font-medium text-slate-500">Durasi</dt>
-              <dd className="mt-2 text-sm font-semibold text-slate-900">{exam.durasi_menit ? `${exam.durasi_menit} menit` : 'Tidak ditentukan'}</dd>
+              <dd className="mt-2 text-sm font-semibold text-slate-900">{exam.durasi_menit ? `${exam.durasi_menit} menit` : 'Tanpa batas waktu'}</dd>
             </div>
             <div className="rounded-xl border border-slate-200 p-4">
               <dt className="text-xs font-medium text-slate-500">Jumlah soal</dt>

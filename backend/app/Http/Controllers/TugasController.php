@@ -17,6 +17,10 @@ class TugasController extends Controller
         $kelas = Kelas::findOrFail($kelasId);
         $user = $request->user();
 
+        if (! $kelas->isActive()) {
+            return response()->json(['message' => 'Kelas ini masih berstatus draft dan belum dapat diakses.'], 403);
+        }
+
         $boleh = ($user->role === 'guru' && (int) $kelas->guru_id === (int) $user->id)
             || ($user->role === 'siswa' && $this->anggotaKelas($kelas->id, $user->id));
 
@@ -51,6 +55,9 @@ class TugasController extends Controller
 
         if ((int) $kelas->guru_id !== (int) $user->id) {
             return response()->json(['message' => 'Anda bukan guru pengampu kelas ini.'], 403);
+        }
+        if (! $kelas->isActive()) {
+            return response()->json(['message' => 'Kelas ini masih berstatus draft dan belum dapat diakses.'], 403);
         }
 
         $request->validate([
@@ -117,6 +124,9 @@ class TugasController extends Controller
         if ((int) $kelas->guru_id !== (int) $user->id) {
             return response()->json(['message' => 'Anda bukan guru pengampu kelas ini.'], 403);
         }
+        if (! $kelas->isActive()) {
+            return response()->json(['message' => 'Kelas ini masih berstatus draft dan belum dapat diakses.'], 403);
+        }
 
         $data = $request->validate([
             'judul' => ['sometimes', 'required', 'string', 'max:255'],
@@ -164,6 +174,9 @@ class TugasController extends Controller
         if ((int) $kelas->guru_id !== (int) $user->id) {
             return response()->json(['message' => 'Anda bukan guru pengampu kelas ini.'], 403);
         }
+        if (! $kelas->isActive()) {
+            return response()->json(['message' => 'Kelas ini masih berstatus draft dan belum dapat diakses.'], 403);
+        }
 
         if ($tugas->file) {
             Storage::disk('local')->delete($tugas->file);
@@ -193,6 +206,10 @@ class TugasController extends Controller
 
         $tugas = Tugas::findOrFail($tugasId);
         $user = $request->user();
+
+        if (! $tugas->kelas || ! $tugas->kelas->isActive()) {
+            return response()->json(['message' => 'Kelas ini masih berstatus draft dan belum dapat diakses.'], 403);
+        }
 
         if (! $this->anggotaKelas($tugas->kelas_id, $user->id)) {
             return response()->json(['message' => 'Kamu tidak tergabung di kelas ini.'], 403);
@@ -243,6 +260,9 @@ class TugasController extends Controller
         if ((int) $kelas->guru_id !== (int) $user->id) {
             return response()->json(['message' => 'Anda bukan guru pengampu tugas ini.'], 403);
         }
+        if (! $kelas->isActive()) {
+            return response()->json(['message' => 'Kelas ini masih berstatus draft dan belum dapat diakses.'], 403);
+        }
 
         $submissions = $tugas->pengumpulan()
             ->with('siswa:id,nama,email,nis')
@@ -259,6 +279,10 @@ class TugasController extends Controller
     {
         $tugas = Tugas::findOrFail($tugasId);
         $user = $request->user();
+
+        if (! $tugas->kelas || ! $tugas->kelas->isActive()) {
+            return response()->json(['message' => 'Kelas ini masih berstatus draft dan belum dapat diakses.'], 403);
+        }
 
         if (! $this->anggotaKelas($tugas->kelas_id, $user->id)) {
             return response()->json(['message' => 'Kamu tidak tergabung di kelas ini.'], 403);
@@ -280,6 +304,9 @@ class TugasController extends Controller
 
         if ((int) $tugas->kelas->guru_id !== (int) $user->id) {
             return response()->json(['message' => 'Anda bukan guru pengampu tugas ini.'], 403);
+        }
+        if (! $tugas->kelas->isActive()) {
+            return response()->json(['message' => 'Kelas ini masih berstatus draft dan belum dapat diakses.'], 403);
         }
 
         $data = $request->validate([
@@ -346,7 +373,7 @@ class TugasController extends Controller
     {
         $kelas = Kelas::find($kelasId);
 
-        return $kelas && (
+        return $kelas && $kelas->isActive() && (
             ($user->role === 'guru' && (int) $kelas->guru_id === (int) $user->id)
             || ($user->role === 'siswa' && $this->anggotaKelas($kelasId, $user->id))
         );

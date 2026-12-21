@@ -115,7 +115,7 @@ export default function TeacherExamFormPage({ examId }: { examId?: number }) {
         text: values.text.trim() || null,
         waktu_mulai: localDateTimeForApi(values.waktu_mulai),
         waktu_selesai: localDateTimeForApi(values.waktu_selesai),
-        durasi_menit: values.durasi_menit ? Number(values.durasi_menit) : null,
+        durasi_menit: values.durasi_menit.trim() ? Number(values.durasi_menit) : null,
         acak_soal: values.acak_soal,
         tampilkan_hasil: values.tampilkan_hasil,
         is_published: editing ? values.is_published : false,
@@ -240,6 +240,7 @@ export default function TeacherExamFormPage({ examId }: { examId?: number }) {
             <DateTimePicker id="exam-end" label="Waktu selesai" onChange={(waktu_selesai) => setValues((current) => ({ ...current, waktu_selesai }))} type="datetime-local" value={values.waktu_selesai} />
           </div>
           <Input
+            hint="Opsional. Jika dikosongkan, ujian tidak memiliki batas waktu pengerjaan."
             id="exam-duration"
             label="Durasi (menit, 1–600)"
             max={600}
@@ -250,6 +251,7 @@ export default function TeacherExamFormPage({ examId }: { examId?: number }) {
                 durasi_menit: event.target.value,
               }))
             }
+            placeholder="Kosongkan untuk tanpa batas waktu"
             type="number"
             value={values.durasi_menit}
           />

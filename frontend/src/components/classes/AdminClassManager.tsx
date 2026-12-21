@@ -17,16 +17,23 @@ import {
 } from "lucide-react";
 import { ApiError, apiRequest } from "@/lib/api";
 import type { ApiItem, ApiList, Kelas, Paginated, UserRecord } from "@/lib/lms";
+import ProfileAvatar from "@/components/auth/ProfileAvatar";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import { useConfirm } from "@/components/ui/ConfirmDialogProvider";
 import Input from "@/components/ui/Input";
 import Modal from "@/components/ui/Modal";
-import { CardGridSkeleton } from "@/components/ui/Skeleton";
+import { TableSkeleton } from "@/components/ui/Skeleton";
 import SelectField from "@/components/ui/SelectField";
+import Table, { type TableColumn } from "@/components/ui/Table";
 
-type ClassFormValues = { nama: string; deskripsi: string; guru_id: string };
-type ClassStudent = Pick<UserRecord, "id" | "nama" | "email" | "nis">;
+type ClassFormValues = {
+  nama: string;
+  deskripsi: string;
+  guru_id: string;
+  status: "aktif" | "draft";
+};
+type ClassStudent = Pick<UserRecord, "id" | "nama" | "email" | "nis" | "profile_picture">;
 
 function messageFrom(error: unknown): string {
   if (error instanceof ApiError && error.status === 409) return error.message;
@@ -47,8 +54,12 @@ export default function AdminClassManager() {
     nama: "",
     deskripsi: "",
     guru_id: "",
+    status: "aktif",
   });
   const [search, setSearch] = useState("");
+  const [searchValue, setSearchValue] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [togglingId, setTogglingId] = useState<number | null>(null);
   const [rosterClass, setRosterClass] = useState<Kelas | null>(null);
   const [students, setStudents] = useState<ClassStudent[]>([]);
   const [rosterLoading, setRosterLoading] = useState(false);
@@ -78,21 +89,14 @@ export default function AdminClassManager() {
     void loadData();
   }, [loadData]);
 
-  const unassignedTeachers = useMemo(
-    () =>
-      teachers.filter(
-        (teacher) =>
-          !classes.some(
-            (kelas) =>
-              kelas.guru_id === teacher.id && kelas.id !== activeClass?.id,
-          ),
-      ),
-    [activeClass?.id, classes, teachers],
+  const sortedTeachers = useMemo(
+    () => [...teachers].sort((a, b) => a.nama.localeCompare(b.nama, "id-ID")),
+    [teachers],
   );
 
   function openCreate() {
     setActiveClass(null);
-    setValues({ nama: "", deskripsi: "", guru_id: "" });
+    setValues({ nama: "", deskripsi: "", guru_id: "", status: "aktif" });
     setError(null);
     setNotice(null);
     setIsOpen(true);
@@ -104,6 +108,7 @@ export default function AdminClassManager() {
       nama: kelas.nama,
       deskripsi: kelas.deskripsi ?? "",
       guru_id: kelas.guru_id?.toString() ?? "",
+      status: kelas.status === "draft" ? "draft" : "aktif",
     });
     setError(null);
     setNotice(null);
@@ -120,6 +125,7 @@ export default function AdminClassManager() {
       const payload = {
         nama: values.nama.trim(),
         deskripsi: values.deskripsi.trim() || null,
+        status: values.status,
       };
       if (!activeClass) {
         if (!values.guru_id) throw new Error("Pilih Guru pengampu kelas.");
@@ -147,6 +153,34 @@ export default function AdminClassManager() {
       setError(messageFrom(saveError));
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function toggleStatus(kelas: Kelas) {
+    if (togglingId !== null) return;
+    const nextStatus = kelas.status === "draft" ? "aktif" : "draft";
+    setTogglingId(kelas.id);
+    setError(null);
+    setNotice(null);
+    try {
+      await apiRequest<ApiItem<Kelas>>(`/kelas/${kelas.id}`, {
+        method: "PUT",
+        body: { status: nextStatus },
+      });
+      setClasses((current) =>
+        current.map((item) =>
+          item.id === kelas.id ? { ...item, status: nextStatus } : item,
+        ),
+      );
+      setNotice(
+        nextStatus === "aktif"
+          ? `Kelas “${kelas.nama}” diaktifkan dan dapat diakses.`
+          : `Kelas “${kelas.nama}” diubah ke draft dan tidak dapat diakses guru/siswa.`,
+      );
+    } catch (toggleError) {
+      setError(messageFrom(toggleError));
+    } finally {
+      setTogglingId(null);
     }
   }
 
@@ -281,15 +315,21 @@ export default function AdminClassManager() {
     }
   }
 
-  const visibleClasses = classes.filter((kelas) => {
-    const teacherName =
-      kelas.guru?.nama ??
-      teachers.find((teacher) => teacher.id === kelas.guru_id)?.nama ??
-      "";
-    return `${kelas.nama} ${kelas.deskripsi ?? ""} ${teacherName} ${kelas.kode}`
-      .toLowerCase()
-      .includes(search.trim().toLowerCase());
-  });
+  const visibleClasses = useMemo(() => {
+    const keyword = searchValue.trim().toLowerCase();
+    return classes.filter((kelas) => {
+      const classStatus = kelas.status === "draft" ? "draft" : "aktif";
+      if (statusFilter && classStatus !== statusFilter) return false;
+      if (!keyword) return true;
+      const teacherName =
+        kelas.guru?.nama ??
+        teachers.find((teacher) => teacher.id === kelas.guru_id)?.nama ??
+        "";
+      return `${kelas.nama} ${kelas.deskripsi ?? ""} ${teacherName} ${kelas.kode}`
+        .toLowerCase()
+        .includes(keyword);
+    });
+  }, [classes, searchValue, statusFilter, teachers]);
 
   return (
     <>
@@ -317,7 +357,13 @@ export default function AdminClassManager() {
           </p>
         )}
         {!loading && classes.length > 0 && (
-          <div className="mb-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+          <form
+            className="mb-4 grid gap-3 sm:grid-cols-[1fr_12rem_auto]"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setSearchValue(search.trim());
+            }}
+          >
             <Input
               id="class-search"
               label="Cari kelas"
@@ -325,20 +371,30 @@ export default function AdminClassManager() {
               placeholder="Nama kelas, Guru, kode"
               value={search}
             />
-            <p className="pb-2 text-sm text-slate-500">
-              {classes.length} kelas ·{" "}
-              {classes.filter((kelas) => kelas.guru_id !== null).length}{" "}
-              ditugaskan
-            </p>
-          </div>
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-slate-800" htmlFor="class-status-filter">
+                Status
+              </label>
+              <SelectField
+                id="class-status-filter"
+                onChange={setStatusFilter}
+                options={[
+                  { value: "", label: "Semua status" },
+                  { value: "aktif", label: "Aktif" },
+                  { value: "draft", label: "Draft" },
+                ]}
+                value={statusFilter}
+              />
+            </div>
+            <div className="flex items-end">
+              <Button type="submit" variant="secondary">
+                Cari
+              </Button>
+            </div>
+          </form>
         )}
         {loading ? (
-          <CardGridSkeleton
-            count={3}
-            label="Memuat kelas"
-            cardClassName="flex min-h-60 flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
-            className="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
-          />
+          <TableSkeleton columns={6} label="Memuat kelas" rows={5} />
         ) : visibleClasses.length === 0 ? (
           <div className="rounded-lg border border-dashed border-slate-300 px-5 py-10 text-center">
             <BookOpen
@@ -352,79 +408,128 @@ export default function AdminClassManager() {
             </p>
             <p className="mt-1 text-sm text-slate-500">
               {classes.length
-                ? "Ubah pencarian untuk menemukan kelas."
+                ? "Ubah pencarian atau filter status untuk menemukan kelas."
                 : "Buat kelas baru untuk mulai mengatur pembelajaran."}
             </p>
           </div>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {visibleClasses.map((kelas) => {
-              const teacherName =
-                kelas.guru?.nama ??
-                teachers.find((teacher) => teacher.id === kelas.guru_id)
-                  ?.nama ??
-                "Belum ditugaskan";
-              return (
-                <article
-                  className="flex min-h-60 flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-teal-200 hover:shadow-md"
-                  key={kelas.id}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="grid size-10 place-items-center rounded-lg bg-teal-50 text-teal-800">
-                      <BookOpen aria-hidden="true" className="size-5" />
+          <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+            <Table
+              caption="Daftar kelas Admin"
+              columns={[
+                {
+                  key: "nama",
+                  header: "Kelas",
+                  cell: (kelas) => (
+                    <div className="min-w-44">
+                      <p className="font-semibold text-slate-900">{kelas.nama}</p>
+                      <p className="mt-0.5 line-clamp-1 text-xs text-slate-500">
+                        {kelas.deskripsi || "Tidak ada deskripsi."}
+                      </p>
+                    </div>
+                  ),
+                },
+                {
+                  key: "kode",
+                  header: "Kode",
+                  cell: (kelas) => (
+                    <span className="font-mono text-xs font-semibold tracking-wider text-slate-700">
+                      {kelas.kode}
                     </span>
-                    <span
-                      className={`rounded-full px-2.5 py-1 text-xs font-semibold ${kelas.guru_id ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}
-                    >
-                      {kelas.guru_id ? "Aktif" : "Belum ditugaskan"}
+                  ),
+                },
+                {
+                  key: "guru",
+                  header: "Guru",
+                  cell: (kelas) => {
+                    const teacherName =
+                      kelas.guru?.nama ??
+                      teachers.find((teacher) => teacher.id === kelas.guru_id)
+                        ?.nama ??
+                      "Belum ditugaskan";
+                    return <span className="text-slate-700">{teacherName}</span>;
+                  },
+                },
+                {
+                  key: "siswa",
+                  header: "Siswa",
+                  cell: (kelas) => (
+                    <span className="tabular-nums text-slate-700">
+                      {kelas.siswa_count ?? 0} siswa
                     </span>
-                  </div>
-                  <h3 className="mt-4 text-lg font-bold text-slate-900">
-                    {kelas.nama}
-                  </h3>
-                  <p className="mt-2 line-clamp-2 min-h-10 text-sm leading-5 text-slate-600">
-                    {kelas.deskripsi || "Tidak ada deskripsi kelas."}
-                  </p>
-                  <p className="mt-3 flex items-center gap-2 text-sm text-slate-600">
-                    <UserRound aria-hidden="true" className="size-4" />
-                    {teacherName}
-                  </p>
-                  <p className="mt-3 font-mono text-sm font-bold tracking-wider text-slate-700">
-                    Kode {kelas.kode}
-                  </p>
-                  <p className="mt-2 text-sm text-slate-600">
-                    {kelas.siswa_count ?? 0} siswa terdaftar
-                  </p>
-                  <div className="mt-auto grid grid-cols-2 gap-x-2 gap-y-1 border-t border-slate-100 pt-4">
-                    <Button
-                      onClick={() => void openRoster(kelas)}
-                      size="small"
-                      variant="secondary"
-                    >
-                      <UserPlus aria-hidden="true" className="size-4" />
-                      Siswa
-                    </Button>
-                    <Button
-                      onClick={() => openEdit(kelas)}
-                      size="small"
-                      variant="secondary"
-                    >
-                      <Pencil aria-hidden="true" className="size-4" />
-                      Edit
-                    </Button>
-                    <Button
-                      className="justify-self-start"
-                      onClick={() => void archiveClass(kelas)}
-                      size="small"
-                      variant="quiet"
-                    >
-                      <Archive aria-hidden="true" className="size-4" />
-                      Arsipkan
-                    </Button>
-                  </div>
-                </article>
-              );
-            })}
+                  ),
+                },
+                {
+                  key: "status",
+                  header: "Status",
+                  cell: (kelas) => {
+                    const isDraft = kelas.status === "draft";
+                    return (
+                      <span
+                        className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                          isDraft
+                            ? "bg-amber-50 text-amber-800"
+                            : "bg-emerald-50 text-emerald-800"
+                        }`}
+                      >
+                        {isDraft ? "Draft" : "Aktif"}
+                      </span>
+                    );
+                  },
+                },
+                {
+                  key: "actions",
+                  header: "Aksi",
+                  className: "w-1 whitespace-nowrap",
+                  cell: (kelas) => {
+                    const isDraft = kelas.status === "draft";
+                    return (
+                      <div className="flex items-center gap-1.5">
+                        <Button
+                          onClick={() => void openRoster(kelas)}
+                          size="small"
+                          variant="secondary"
+                        >
+                          <UserPlus aria-hidden="true" className="size-3.5" />
+                          Siswa
+                        </Button>
+                        <Button
+                          onClick={() => openEdit(kelas)}
+                          size="small"
+                          variant="secondary"
+                        >
+                          <Pencil aria-hidden="true" className="size-3.5" />
+                          Edit
+                        </Button>
+                        <Button
+                          disabled={togglingId === kelas.id}
+                          onClick={() => void toggleStatus(kelas)}
+                          size="small"
+                          variant="secondary"
+                        >
+                          {togglingId === kelas.id
+                            ? "Menyimpan…"
+                            : isDraft
+                              ? "Aktifkan"
+                              : "Jadikan Draft"}
+                        </Button>
+                        <Button
+                          className="hover:bg-red-50 hover:text-red-700"
+                          onClick={() => void archiveClass(kelas)}
+                          size="small"
+                          variant="quiet"
+                        >
+                          <Archive aria-hidden="true" className="size-3.5" />
+                          Arsipkan
+                        </Button>
+                      </div>
+                    );
+                  },
+                },
+              ] satisfies TableColumn<Kelas>[]}
+              getRowKey={(kelas) => kelas.id}
+              rows={visibleClasses}
+            />
           </div>
         )}
       </Card>
@@ -432,7 +537,7 @@ export default function AdminClassManager() {
         description={
           activeClass
             ? "Perbarui informasi dan penugasan guru."
-            : "Pilih Guru yang belum ditugaskan ke kelas lain."
+            : "Pilih Guru pengampu untuk kelas ini."
         }
         footer={
           <>
@@ -444,9 +549,7 @@ export default function AdminClassManager() {
               Batal
             </Button>
             <Button
-              disabled={
-                saving || (!activeClass && unassignedTeachers.length === 0)
-              }
+              disabled={saving || (!activeClass && sortedTeachers.length === 0)}
               form="class-form"
               type="submit"
             >
@@ -506,11 +609,11 @@ export default function AdminClassManager() {
               options={[
                 {
                   value: "",
-                  label: unassignedTeachers.length
+                  label: sortedTeachers.length
                     ? "Pilih Guru"
                     : "Belum ada Guru yang tersedia",
                 },
-                ...unassignedTeachers.map((teacher) => ({
+                ...sortedTeachers.map((teacher) => ({
                   value: String(teacher.id),
                   label: `${teacher.nama} · ${teacher.email}`,
                 })),
@@ -519,6 +622,34 @@ export default function AdminClassManager() {
               value={values.guru_id}
             />
           </div>
+          <label
+            className="block text-sm font-medium text-slate-800"
+            htmlFor="class-status"
+          >
+            Status kelas
+            <div className="mt-1.5 font-normal">
+              <SelectField
+                id="class-status"
+                onChange={(status) =>
+                  setValues({
+                    ...values,
+                    status: status === "draft" ? "draft" : "aktif",
+                  })
+                }
+                options={[
+                  {
+                    value: "aktif",
+                    label: "Aktif · Dapat diakses guru dan siswa",
+                  },
+                  {
+                    value: "draft",
+                    label: "Draft · Tidak dapat diakses guru dan siswa",
+                  },
+                ]}
+                value={values.status}
+              />
+            </div>
+          </label>
           {activeClass && (
             <p className="rounded bg-slate-50 p-3 text-sm text-slate-600">
               Kode kelas:{" "}
@@ -619,14 +750,17 @@ export default function AdminClassManager() {
                 className="flex items-center justify-between gap-3 py-3"
                 key={student.id}
               >
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-slate-900">
-                    {student.nama}
-                  </p>
-                  <p className="truncate text-xs text-slate-500">
-                    {student.email}
-                    {student.nis ? ` · NIS ${student.nis}` : ""}
-                  </p>
+                <div className="flex min-w-0 items-center gap-3">
+                  <ProfileAvatar name={student.nama} profilePicture={student.profile_picture} size="sm" userId={student.id} />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-slate-900">
+                      {student.nama}
+                    </p>
+                    <p className="truncate text-xs text-slate-500">
+                      {student.email}
+                      {student.nis ? ` · NIS ${student.nis}` : ""}
+                    </p>
+                  </div>
                 </div>
                 <Button
                   disabled={rosterSaving}

@@ -9,6 +9,7 @@ const navigationItems: SidebarItem[] = [
   { label: 'Materi', icon: 'materials', href: '/guru/materi' },
   { label: 'Tugas', icon: 'tasks', href: '/guru/tugas' },
   { label: 'Ujian', icon: 'exams', href: '/guru/ujian' },
+  { label: 'Profil', icon: 'profile', href: '/guru/profil' },
 ]
 
 export default function TeacherTasksPage() {

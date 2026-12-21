@@ -29,6 +29,9 @@ class UploadController extends Controller
         if ($kelas->guru_id !== $request->user()->id) {
             return response()->json(['message' => 'Anda bukan guru pengampu kelas ini.'], 403);
         }
+        if (! $kelas->isActive()) {
+            return response()->json(['message' => 'Kelas ini masih berstatus draft dan belum dapat diakses.'], 403);
+        }
 
         $data = $request->validate([
             'judul' => ['required', 'string', 'max:255'],
@@ -52,7 +55,7 @@ class UploadController extends Controller
 
     public function show(Request $request, $uploadId): JsonResponse
     {
-        $upload = Upload::with('pengunggah:id,nama', 'kelas:id,nama,guru_id')
+        $upload = Upload::with('pengunggah:id,nama', 'kelas:id,nama,guru_id,status')
             ->findOrFail($uploadId);
 
         if (! $this->bolehAkses($upload->kelas, $request->user())) {
@@ -67,6 +70,9 @@ class UploadController extends Controller
         $upload = Upload::findOrFail($uploadId);
         if ((int) $upload->kelas->guru_id !== (int) $request->user()->id) {
             return response()->json(['message' => 'Anda bukan guru pengampu kelas ini.'], 403);
+        }
+        if (! $upload->kelas->isActive()) {
+            return response()->json(['message' => 'Kelas ini masih berstatus draft dan belum dapat diakses.'], 403);
         }
 
         $data = $request->validate([
@@ -121,6 +127,9 @@ class UploadController extends Controller
         if ((int) $upload->kelas->guru_id !== (int) $request->user()->id) {
             return response()->json(['message' => 'Anda bukan guru pengampu kelas ini.'], 403);
         }
+        if (! $upload->kelas->isActive()) {
+            return response()->json(['message' => 'Kelas ini masih berstatus draft dan belum dapat diakses.'], 403);
+        }
 
         if ($upload->file) {
             Storage::disk('local')->delete($upload->file);
@@ -132,8 +141,10 @@ class UploadController extends Controller
 
     private function bolehAkses(Kelas $kelas, $user): bool
     {
-        return ($user->role === 'guru' && (int) $kelas->guru_id === (int) $user->id)
+        return $kelas->isActive() && (
+            ($user->role === 'guru' && (int) $kelas->guru_id === (int) $user->id)
             || ($user->role === 'siswa' && KelasUser::where('kelas_id', $kelas->id)
-                ->where('user_id', $user->id)->exists());
+                ->where('user_id', $user->id)->exists())
+        );
     }
 }

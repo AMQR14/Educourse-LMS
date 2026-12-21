@@ -3,8 +3,9 @@ export type Kelas = {
   nama: string
   guru_id: number | null
   kode: string
+  status?: 'aktif' | 'draft'
   deskripsi: string | null
-  guru?: { id: number; nama: string } | null
+  guru?: { id: number; nama: string; profile_picture?: string | null } | null
   siswa_count?: number
   materials_count?: number
   tasks_count?: number
@@ -21,6 +22,7 @@ export type UserRecord = {
   nis: string | null
   nik: string | null
   role: 'admin' | 'guru' | 'siswa'
+  profile_picture?: string | null
 }
 
 export type Paginated<T> = {

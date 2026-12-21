@@ -13,9 +13,21 @@ class Kelas extends Model
 {
     use SoftDeletes;
 
+    public const STATUS_AKTIF = 'aktif';
+    public const STATUS_DRAFT = 'draft';
+
     protected $table = 'kelas';
 
     protected $guarded = ['id'];
+
+    protected $attributes = [
+        'status' => self::STATUS_AKTIF,
+    ];
+
+    public function isActive(): bool
+    {
+        return ($this->status ?? self::STATUS_AKTIF) === self::STATUS_AKTIF;
+    }
 
     public function guru(): BelongsTo
     {

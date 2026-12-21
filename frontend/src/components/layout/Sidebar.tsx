@@ -12,13 +12,14 @@ import {
   FileQuestion,
   LayoutDashboard,
   Menu,
+  UserRound,
   UsersRound,
   X,
   type LucideIcon,
 } from 'lucide-react'
 
 // Nama ikon berupa string agar konfigurasi menu tetap bisa dikirim dari Server Component.
-export type SidebarIconName = 'dashboard' | 'classes' | 'materials' | 'tasks' | 'exams' | 'users'
+export type SidebarIconName = 'dashboard' | 'classes' | 'materials' | 'tasks' | 'exams' | 'users' | 'profile'
 
 // Item tanpa href atau dengan disabled=true tampil sebagai menu rencana, bukan tautan palsu.
 export type SidebarItem = {
@@ -40,6 +41,7 @@ const iconByName: Record<SidebarIconName, LucideIcon> = {
   tasks: ClipboardCheck,
   exams: FileQuestion,
   users: UsersRound,
+  profile: UserRound,
 }
 
 type NavigationProps = {

@@ -6,13 +6,15 @@ import { ApiError, apiRequest } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import type { ApiItem, Paginated, UserRecord } from '@/lib/lms'
 import { formatDate } from '@/lib/lms'
+import ProfileAvatar from '@/components/auth/ProfileAvatar'
 import Button from '@/components/ui/Button'
 import Card from '@/components/ui/Card'
 import { useConfirm } from '@/components/ui/ConfirmDialogProvider'
 import Input from '@/components/ui/Input'
 import Modal from '@/components/ui/Modal'
-import { CardGridSkeleton } from '@/components/ui/Skeleton'
+import { TableSkeleton } from '@/components/ui/Skeleton'
 import SelectField from '@/components/ui/SelectField'
+import Table, { type TableColumn } from '@/components/ui/Table'
 
 type ManagedRole = 'guru' | 'siswa'
 type UserForm = { nama: string; email: string; password: string; nis: string; nik: string; role: ManagedRole }
@@ -200,39 +202,85 @@ export default function AdminUserManager() {
           <div><label className="mb-1.5 block text-sm font-medium text-slate-800" htmlFor="user-role-filter">Filter role</label><SelectField id="user-role-filter" onChange={(value) => { setRole(value); setPage(1) }} options={[{ value: '', label: 'Semua role' }, { value: 'siswa', label: 'Siswa' }, { value: 'guru', label: 'Guru' }, { value: 'admin', label: 'Admin' }]} value={role} /></div>
           <div className="flex items-end"><Button type="submit" variant="secondary">Cari</Button></div>
         </form>
-        {loading ? <CardGridSkeleton count={3} label="Memuat pengguna" cardClassName="flex min-h-64 flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm" /> : !error && users.length === 0 ? (
+        {loading ? <TableSkeleton columns={5} label="Memuat pengguna" rows={5} /> : !error && users.length === 0 ? (
           <div className="rounded-lg border border-dashed border-slate-300 px-5 py-10 text-center">
             <UserRound aria-hidden="true" className="mx-auto size-8 text-slate-400" />
             <p className="mt-3 font-medium text-slate-700">Tidak ada pengguna yang cocok</p>
             <p className="mt-1 text-sm text-slate-500">Ubah kata kunci atau filter role untuk melihat hasil lain.</p>
           </div>
         ) : !error && (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {users.map((row) => (
-              <article className="flex min-h-64 flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-teal-200 hover:shadow-md" key={row.id}>
-                <div className="flex items-start justify-between gap-3">
-                  <span className={`grid size-11 shrink-0 place-items-center rounded-full ${row.role === 'guru' ? 'bg-violet-50 text-violet-800' : row.role === 'admin' ? 'bg-amber-50 text-amber-800' : 'bg-teal-50 text-teal-800'}`}>
-                    {row.role === 'guru' ? <GraduationCap aria-hidden="true" className="size-5" /> : <UserRound aria-hidden="true" className="size-5" />}
-                  </span>
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${row.role === 'guru' ? 'bg-violet-50 text-violet-800' : row.role === 'admin' ? 'bg-amber-50 text-amber-800' : 'bg-teal-50 text-teal-800'}`}>{row.role}</span>
-                </div>
-                <div className="mt-4 min-w-0">
-                  <h3 className="truncate text-lg font-bold text-slate-900">{row.nama}</h3>
-                  <p className="mt-1 break-all text-sm text-slate-600">{row.email}</p>
-                </div>
-                <div className="mt-4 rounded-xl bg-slate-50 p-3 text-sm">
-                  <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{row.role === 'siswa' ? 'NIS' : row.role === 'guru' ? 'NIK' : 'Akun'}</p>
-                  <p className="mt-1 font-semibold text-slate-800">{row.role === 'siswa' ? row.nis || 'Belum diisi' : row.role === 'guru' ? row.nik || 'Belum diisi' : 'Administrator'}</p>
-                </div>
-                <div className="mt-auto grid grid-cols-2 gap-x-2 gap-y-1 border-t border-slate-100 pt-4">
-                  <Button onClick={() => void openDetails(row)} size="small" variant="secondary"><Eye aria-hidden="true" className="size-4" />Detail</Button>
-                  {row.role === 'admin' ? <p className="text-xs text-slate-500">Akun admin tidak dikelola di halaman ini.</p> : <>
-                    <Button disabled={deletingId !== null} onClick={() => void openEdit(row)} size="small" variant="secondary"><Pencil aria-hidden="true" className="size-4" />Edit</Button>
-                    <Button disabled={deletingId !== null} onClick={() => void deleteUser(row)} size="small" variant="quiet"><Trash2 aria-hidden="true" className="size-4" />{deletingId === row.id ? 'Menghapus…' : 'Hapus'}</Button>
-                  </>}
-                </div>
-              </article>
-            ))}
+          <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+            <Table
+              caption="Daftar pengguna"
+              columns={[
+                {
+                  key: 'nama',
+                  header: 'Nama',
+                  cell: (row) => (
+                    <div className="flex items-center gap-2.5">
+                      {row.profile_picture ? (
+                        <ProfileAvatar name={row.nama} profilePicture={row.profile_picture} size="sm" userId={row.id} />
+                      ) : (
+                        <span className={`grid size-8 shrink-0 place-items-center rounded-full ${row.role === 'guru' ? 'bg-violet-50 text-violet-800' : row.role === 'admin' ? 'bg-amber-50 text-amber-800' : 'bg-teal-50 text-teal-800'}`}>
+                          {row.role === 'guru' ? <GraduationCap aria-hidden="true" className="size-4" /> : <UserRound aria-hidden="true" className="size-4" />}
+                        </span>
+                      )}
+                      <span className="font-semibold text-slate-900">{row.nama}</span>
+                    </div>
+                  ),
+                },
+                {
+                  key: 'email',
+                  header: 'Email',
+                  cell: (row) => <span className="break-all text-slate-600">{row.email}</span>,
+                },
+                {
+                  key: 'role',
+                  header: 'Role',
+                  cell: (row) => (
+                    <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${row.role === 'guru' ? 'bg-violet-50 text-violet-800' : row.role === 'admin' ? 'bg-amber-50 text-amber-800' : 'bg-teal-50 text-teal-800'}`}>
+                      {row.role}
+                    </span>
+                  ),
+                },
+                {
+                  key: 'identifier',
+                  header: 'NIS / NIK',
+                  cell: (row) => (
+                    <span className="text-slate-700">
+                      {row.role === 'siswa' ? row.nis || '—' : row.role === 'guru' ? row.nik || '—' : 'Administrator'}
+                    </span>
+                  ),
+                },
+                {
+                  key: 'actions',
+                  header: 'Aksi',
+                  className: 'w-1 whitespace-nowrap',
+                  cell: (row) => (
+                    <div className="flex items-center gap-1.5">
+                      <Button onClick={() => void openDetails(row)} size="small" variant="secondary">
+                        <Eye aria-hidden="true" className="size-3.5" />
+                        Detail
+                      </Button>
+                      {row.role !== 'admin' && (
+                        <>
+                          <Button disabled={deletingId !== null} onClick={() => void openEdit(row)} size="small" variant="secondary">
+                            <Pencil aria-hidden="true" className="size-3.5" />
+                            Edit
+                          </Button>
+                          <Button className="hover:bg-red-50 hover:text-red-700" disabled={deletingId !== null} onClick={() => void deleteUser(row)} size="small" variant="quiet">
+                            <Trash2 aria-hidden="true" className="size-3.5" />
+                            {deletingId === row.id ? 'Menghapus…' : 'Hapus'}
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  ),
+                },
+              ] satisfies TableColumn<UserRecord>[]}
+              getRowKey={(row) => row.id}
+              rows={users}
+            />
           </div>
         )}
         {meta && !loading && meta.last_page > 1 && <div className="mt-4 flex items-center justify-between gap-3 text-sm text-slate-600"><span>Halaman {meta.current_page} dari {meta.last_page} · {meta.total} pengguna</span><div className="flex gap-2"><Button disabled={page <= 1} onClick={() => setPage((current) => current - 1)} size="small" variant="secondary">Sebelumnya</Button><Button disabled={page >= meta.last_page} onClick={() => setPage((current) => current + 1)} size="small" variant="secondary">Berikutnya</Button></div></div>}
@@ -250,6 +298,15 @@ export default function AdminUserManager() {
       </Modal>
       <Modal description="Informasi akun, kelas, dan aktivitas pembelajaran pengguna." footer={<Button onClick={() => { setDetailUser(null); setDetailError(null) }} variant="secondary">Tutup</Button>} isOpen={detailLoading || detailUser !== null || detailError !== null} onClose={() => { if (!detailLoading) { setDetailUser(null); setDetailError(null) } }} title={detailUser ? `Detail pengguna · ${detailUser.nama}` : 'Detail pengguna'}>
         {detailLoading ? <p className="py-8 text-center text-sm text-slate-500">Memuat detail pengguna…</p> : detailError ? <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">{detailError}</p> : detailUser && <div className="max-h-[70vh] space-y-5 overflow-y-auto pr-1">
+          {detailUser.role !== 'admin' && (
+            <div className="flex items-center gap-3">
+              <ProfileAvatar name={detailUser.nama} profilePicture={detailUser.profile_picture} size="md" userId={detailUser.id} />
+              <div className="min-w-0">
+                <p className="truncate font-semibold text-slate-900">{detailUser.nama}</p>
+                <p className="truncate text-xs text-slate-500">{detailUser.email}</p>
+              </div>
+            </div>
+          )}
           <section className="grid gap-3 rounded-lg bg-slate-50 p-4 text-sm sm:grid-cols-2">
             <p><span className="block text-xs text-slate-500">Email</span><strong className="break-all text-slate-900">{detailUser.email}</strong></p>
             <p><span className="block text-xs text-slate-500">Peran</span><strong className="capitalize text-slate-900">{detailUser.role}</strong></p>

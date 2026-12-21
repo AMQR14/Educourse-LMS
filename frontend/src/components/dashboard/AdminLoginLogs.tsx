@@ -7,8 +7,9 @@ import Card from '@/components/ui/Card'
 import Input from '@/components/ui/Input'
 import { apiRequest } from '@/lib/api'
 import { formatDate } from '@/lib/lms'
-import { CardGridSkeleton } from '@/components/ui/Skeleton'
+import { TableSkeleton } from '@/components/ui/Skeleton'
 import SelectField from '@/components/ui/SelectField'
+import Table, { type TableColumn } from '@/components/ui/Table'
 
 type LoginLog = { id: number; user_id: number | null; nama: string; email: string; role: string; logged_in_at: string }
 type LoginLogsPage = {
@@ -71,28 +72,53 @@ export default function AdminLoginLogs() {
       </form>
 
       {error && <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800"><p role="alert">{error}</p><Button onClick={() => void load()} size="small" variant="secondary">Coba lagi</Button></div>}
-      {loading ? <CardGridSkeleton compact count={4} label="Memuat riwayat login" cardClassName="rounded-lg border border-slate-200 bg-white p-4 shadow-sm" className="grid gap-3 sm:grid-cols-2" /> : logs.length === 0 ? (
+      {loading ? <TableSkeleton columns={4} label="Memuat riwayat login" rows={5} /> : logs.length === 0 ? (
         <div className="rounded-lg border border-dashed border-slate-300 px-5 py-10 text-center">
           <UserRound aria-hidden="true" className="mx-auto size-8 text-slate-400" />
           <p className="mt-3 font-medium text-slate-700">{error ? 'Riwayat belum dapat ditampilkan' : 'Belum ada riwayat login'}</p>
           {!error && <p className="mt-1 text-sm text-slate-500">Login berhasil berikutnya akan muncul di sini.</p>}
         </div>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {logs.map((log) => (
-            <li className="flex items-start gap-3 rounded-lg border border-slate-200 p-4" key={log.id}>
-              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-teal-50 text-teal-800"><UserRound aria-hidden="true" className="size-5" /></span>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="truncate font-semibold text-slate-900">{log.nama}</p>
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${roleClass(log.role)}`}>{log.role}</span>
-                </div>
-                <p className="mt-1 break-all text-sm text-slate-600">{log.email}</p>
-                <p className="mt-3 text-xs text-slate-500">Login berhasil · {formatDate(log.logged_in_at)}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+          <Table
+            caption="Riwayat login pengguna"
+            columns={[
+              {
+                key: 'nama',
+                header: 'Pengguna',
+                cell: (log) => (
+                  <div className="flex items-center gap-2.5">
+                    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-teal-50 text-teal-800">
+                      <UserRound aria-hidden="true" className="size-4" />
+                    </span>
+                    <span className="font-semibold text-slate-900">{log.nama}</span>
+                  </div>
+                ),
+              },
+              {
+                key: 'email',
+                header: 'Email',
+                cell: (log) => <span className="break-all text-slate-600">{log.email}</span>,
+              },
+              {
+                key: 'role',
+                header: 'Role',
+                cell: (log) => (
+                  <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${roleClass(log.role)}`}>
+                    {log.role}
+                  </span>
+                ),
+              },
+              {
+                key: 'logged_in_at',
+                header: 'Waktu login',
+                cell: (log) => <span className="whitespace-nowrap text-slate-600">{formatDate(log.logged_in_at)}</span>,
+              },
+            ] satisfies TableColumn<LoginLog>[]}
+            getRowKey={(log) => log.id}
+            rows={logs}
+          />
+        </div>
       )}
 
       {meta && !loading && meta.last_page > 1 && (

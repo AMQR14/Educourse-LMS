@@ -120,6 +120,19 @@ export default function TeacherClassList() {
     pending: kelas.pending_submission_count ?? 0,
   });
   const primaryClass = classes[0];
+  const totalSummary = classes.reduce(
+    (acc, kelas) => {
+      const s = summaryOf(kelas);
+      return {
+        students: acc.students + s.students,
+        materials: acc.materials + s.materials,
+        tasks: acc.tasks + s.tasks,
+        exams: acc.exams + s.exams,
+        pending: acc.pending + s.pending,
+      };
+    },
+    { students: 0, materials: 0, tasks: 0, exams: 0, pending: 0 },
+  );
 
   return (
     <Card
@@ -194,80 +207,156 @@ export default function TeacherClassList() {
             Hubungi Admin jika kelas belum muncul pada akun Anda.
           </p>
         </div>
-      ) : classes.length === 1 && primaryClass ? (
+      ) : (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <article className="relative overflow-hidden rounded-xl border border-slate-200 bg-gradient-to-br from-white to-teal-50 p-5 shadow-sm">
-            <div className="absolute -right-10 -top-10 size-32 rounded-full bg-teal-100/70" />
-            <div className="relative">
-              <div className="flex items-start justify-between gap-4">
-                <div className="grid size-11 place-items-center rounded-lg bg-teal-700 text-white">
-                  <GraduationCap aria-hidden="true" className="size-6" />
-                </div>
-                <span className="rounded-full bg-white/80 px-3 py-1 text-xs font-semibold text-teal-800">
-                  Kelas aktif
-                </span>
-              </div>
-              <p className="mt-5 text-sm font-semibold uppercase tracking-wider text-teal-700">
-                Kelas yang diampu
-              </p>
-              <h3 className="mt-1 text-2xl font-bold text-slate-900">
-                {primaryClass.nama}
-              </h3>
-              <p className="mt-2 max-w-xl text-sm leading-6 text-slate-600">
-                {primaryClass.deskripsi ||
-                  "Belum ada deskripsi kelas. Tambahkan deskripsi agar siswa lebih memahami kelas ini."}
-              </p>
-              <Link
-                className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-teal-800 hover:underline"
-                href={`/guru/kelas/${primaryClass.id}`}
+          <div className={classes.length === 1 ? "flex flex-col" : "space-y-4"}>
+            {classes.map((kelas) => (
+              <article
+                className={`relative overflow-hidden rounded-xl border border-slate-200 bg-gradient-to-br from-white to-teal-50 p-5 shadow-sm ${classes.length === 1 ? "flex flex-1 flex-col" : ""}`.trim()}
+                key={kelas.id}
               >
-                Buka ruang kelas <span aria-hidden="true">→</span>
-              </Link>
-              <div className="mt-6 flex flex-wrap gap-2">
-                <AddStudentToClass
-                  classId={primaryClass.id}
-                  onAdded={() =>
-                    setClasses((current) =>
-                      current.map((kelas) =>
-                        kelas.id === primaryClass.id
-                          ? {
-                              ...kelas,
-                              siswa_count: (kelas.siswa_count ?? 0) + 1,
-                            }
-                          : kelas,
-                      ),
-                    )
-                  }
-                />
-                <Button
-                  disabled={primaryClass.guru_id !== user?.id}
-                  onClick={() => openEdit(primaryClass)}
-                  variant="secondary"
-                >
-                  <Pencil aria-hidden="true" className="size-4" />
-                  Edit kelas
-                </Button>
-                <Button
-                  disabled={!primaryClass.kode}
-                  onClick={() => void copyClassCode(primaryClass.kode)}
-                  variant="quiet"
-                >
-                  <Copy aria-hidden="true" className="size-4" />
-                  Salin kode
-                </Button>
-              </div>
-            </div>
-          </article>
+                <div className="absolute -right-10 -top-10 size-32 rounded-full bg-teal-100/70" />
+                <div className="relative flex flex-1 flex-col">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="grid size-11 place-items-center rounded-lg bg-teal-700 text-white">
+                      <GraduationCap aria-hidden="true" className="size-6" />
+                    </div>
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                      {classes.length > 1 && (
+                        <span className="rounded-full bg-white/80 px-3 py-1 font-mono text-xs font-semibold text-slate-700">
+                          {kelas.kode}
+                        </span>
+                      )}
+                      <span className="rounded-full bg-white/80 px-3 py-1 text-xs font-semibold text-teal-800">
+                        Kelas aktif
+                      </span>
+                    </div>
+                  </div>
+                  <p className="mt-5 text-sm font-semibold uppercase tracking-wider text-teal-700">
+                    Kelas yang diampu
+                  </p>
+                  <h3 className="mt-1 text-2xl font-bold text-slate-900">
+                    {kelas.nama}
+                  </h3>
+                  <p className="mt-2 max-w-xl text-sm leading-6 text-slate-600">
+                    {kelas.deskripsi ||
+                      "Belum ada deskripsi kelas. Tambahkan deskripsi agar siswa lebih memahami kelas ini."}
+                  </p>
+                  <div className="mt-auto flex flex-wrap items-center gap-2 pt-6">
+                    <Link
+                      className="inline-flex min-h-11 items-center justify-center rounded-full border border-slate-300 bg-white px-5 text-base font-medium text-slate-700 transition hover:bg-slate-50"
+                      href={`/guru/kelas/${kelas.id}`}
+                    >
+                      Buka ruang kelas
+                    </Link>
+                    <AddStudentToClass
+                      classId={kelas.id}
+                      onAdded={() =>
+                        setClasses((current) =>
+                          current.map((item) =>
+                            item.id === kelas.id
+                              ? {
+                                  ...item,
+                                  siswa_count: (item.siswa_count ?? 0) + 1,
+                                }
+                              : item,
+                          ),
+                        )
+                      }
+                    />
+                    <Button
+                      disabled={kelas.guru_id !== user?.id}
+                      onClick={() => openEdit(kelas)}
+                      variant="secondary"
+                    >
+                      <Pencil aria-hidden="true" className="size-4" />
+                      Edit kelas
+                    </Button>
+                    <Button
+                      disabled={!kelas.kode}
+                      onClick={() => void copyClassCode(kelas.kode)}
+                      variant="quiet"
+                    >
+                      <Copy aria-hidden="true" className="size-4" />
+                      Salin kode
+                    </Button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
           <aside className="space-y-4">
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-5">
-              <p className="text-sm font-medium text-slate-600">Kode kelas</p>
-              <p className="mt-2 break-all font-mono text-2xl font-bold tracking-widest text-slate-900">
-                {primaryClass.kode}
-              </p>
-              <p className="mt-2 text-xs leading-5 text-slate-500">
-                Bagikan kode ini kepada siswa agar mereka dapat bergabung.
-              </p>
-            </div>
+            {classes.length === 1 && primaryClass ? (
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-5">
+                <p className="text-sm font-medium text-slate-600">Kode kelas</p>
+                <p className="mt-2 break-all font-mono text-2xl font-bold tracking-widest text-slate-900">
+                  {primaryClass.kode}
+                </p>
+                <p className="mt-2 text-xs leading-5 text-slate-500">
+                  Bagikan kode ini kepada siswa agar mereka dapat bergabung.
+                </p>
+              </div>
+            ) : (
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-5">
+                <p className="text-sm font-medium text-slate-600">Kode kelas</p>
+                <ul className="mt-3 space-y-2">
+                  {classes.map((kelas) => (
+                    <li
+                      className="flex items-center justify-between gap-2 text-sm"
+                      key={kelas.id}
+                    >
+                      <span className="truncate font-medium text-slate-700">
+                        {kelas.nama}
+                      </span>
+                      <span className="shrink-0 font-mono font-bold tracking-wider text-slate-900">
+                        {kelas.kode}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-xs leading-5 text-slate-500">
+                  Bagikan kode ini kepada siswa agar mereka dapat bergabung.
+                </p>
+              </div>
+            )}
+            {classes.length > 1 && (
+              <div className="grid grid-cols-2 gap-2">
+                {(
+                  [
+                    ["Siswa", totalSummary.students, UsersRound, false, null],
+                    ["Materi", totalSummary.materials, BookOpen, false, "/guru/materi"],
+                    ["Tugas", totalSummary.tasks, ClipboardList, false, "/guru/tugas"],
+                    ["Ujian", totalSummary.exams, FileQuestion, false, "/guru/ujian"],
+                    ["Perlu dinilai", totalSummary.pending, ClipboardList, true, "/guru/tugas"],
+                  ] as const
+                ).map(([label, value, Icon, fullWidth, href]) =>
+                  href ? (
+                    <Link
+                      className={`rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-teal-300 hover:bg-teal-50 ${fullWidth ? "col-span-2" : ""}`.trim()}
+                      href={href}
+                      key={label}
+                    >
+                      <Icon aria-hidden="true" className="size-4 text-teal-700" />
+                      <p className="mt-2 text-xl font-bold text-slate-900">
+                        {value}
+                      </p>
+                      <p className="text-xs text-slate-500">{label}</p>
+                    </Link>
+                  ) : (
+                    <div
+                      className={`rounded-xl border border-slate-200 bg-slate-50 p-4 ${fullWidth ? "col-span-2" : ""}`.trim()}
+                      key={label}
+                    >
+                      <Icon aria-hidden="true" className="size-4 text-teal-700" />
+                      <p className="mt-2 text-xl font-bold text-slate-900">
+                        {value}
+                      </p>
+                      <p className="text-xs text-slate-500">{label}</p>
+                    </div>
+                  ),
+                )}
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-2">
               <Link
                 className="rounded-xl border border-slate-200 bg-white p-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-teal-300 hover:bg-teal-50"
@@ -312,101 +401,39 @@ export default function TeacherClassList() {
             </div>
           </aside>
         </div>
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {classes.map((kelas) => (
-            <article
-              className="flex min-h-64 flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-teal-200 hover:shadow-md"
-              key={kelas.id}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <span className="grid size-10 place-items-center rounded-lg bg-teal-50 text-teal-700">
-                  <GraduationCap aria-hidden="true" className="size-5" />
-                </span>
-                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
-                  Aktif
-                </span>
-              </div>
-              <h3 className="mt-4 text-lg font-bold text-slate-900">
-                {kelas.nama}
-              </h3>
-              <p className="mt-2 min-h-12 text-sm leading-6 text-slate-600">
-                {kelas.deskripsi || "Belum ada deskripsi kelas."}
-              </p>
-              <p className="mt-4 font-mono text-sm font-semibold tracking-wider text-slate-700">
-                Kode {kelas.kode}
-              </p>
-              <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
-                <span>{summaryOf(kelas).students} siswa</span>
-                <span>{summaryOf(kelas).materials} materi</span>
-                <span>{summaryOf(kelas).tasks} tugas</span>
-                <span>{summaryOf(kelas).exams} ujian</span>
-              </div>
-              <div className="mt-auto flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4">
-                <Link
-                  className="inline-flex min-h-10 items-center justify-center rounded-full border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 hover:bg-slate-50"
-                  href={`/guru/kelas/${kelas.id}`}
-                >
-                  Buka ruang kelas
-                </Link>
-                <AddStudentToClass
-                  classId={kelas.id}
-                  onAdded={() =>
-                    setClasses((current) =>
-                      current.map((item) =>
-                        item.id === kelas.id
-                          ? {
-                              ...item,
-                              siswa_count: (item.siswa_count ?? 0) + 1,
-                            }
-                          : item,
-                      ),
-                    )
-                  }
-                />
-                <Button
-                  disabled={kelas.guru_id !== user?.id}
-                  onClick={() => openEdit(kelas)}
-                  size="small"
-                  variant="quiet"
-                >
-                  <Pencil aria-hidden="true" className="size-4" />
-                  Edit
-                </Button>
-                <Button
-                  disabled={!kelas.kode}
-                  onClick={() => void copyClassCode(kelas.kode)}
-                  size="small"
-                  variant="quiet"
-                >
-                  <Copy aria-hidden="true" className="size-4" />
-                  Salin kode
-                </Button>
-              </div>
-            </article>
-          ))}
-        </div>
       )}
-      {primaryClass && (
+      {classes.length === 1 && primaryClass && (
         <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {(
             [
-              ["Siswa", summaryOf(primaryClass).students, UsersRound],
-              ["Materi", summaryOf(primaryClass).materials, BookOpen],
-              ["Tugas", summaryOf(primaryClass).tasks, ClipboardList],
-              ["Ujian", summaryOf(primaryClass).exams, FileQuestion],
-              ["Perlu dinilai", summaryOf(primaryClass).pending, ClipboardList],
+              ["Siswa", summaryOf(primaryClass).students, UsersRound, null],
+              ["Materi", summaryOf(primaryClass).materials, BookOpen, "/guru/materi"],
+              ["Tugas", summaryOf(primaryClass).tasks, ClipboardList, "/guru/tugas"],
+              ["Ujian", summaryOf(primaryClass).exams, FileQuestion, "/guru/ujian"],
+              ["Perlu dinilai", summaryOf(primaryClass).pending, ClipboardList, "/guru/tugas"],
             ] as const
-          ).map(([label, value, Icon]) => (
-            <div
-              className="rounded-xl border border-slate-200 bg-slate-50 p-4"
-              key={label}
-            >
-              <Icon aria-hidden="true" className="size-4 text-teal-700" />
-              <p className="mt-2 text-xl font-bold text-slate-900">{value}</p>
-              <p className="text-xs text-slate-500">{label}</p>
-            </div>
-          ))}
+          ).map(([label, value, Icon, href]) =>
+            href ? (
+              <Link
+                className="rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-teal-300 hover:bg-teal-50"
+                href={href}
+                key={label}
+              >
+                <Icon aria-hidden="true" className="size-4 text-teal-700" />
+                <p className="mt-2 text-xl font-bold text-slate-900">{value}</p>
+                <p className="text-xs text-slate-500">{label}</p>
+              </Link>
+            ) : (
+              <div
+                className="rounded-xl border border-slate-200 bg-slate-50 p-4"
+                key={label}
+              >
+                <Icon aria-hidden="true" className="size-4 text-teal-700" />
+                <p className="mt-2 text-xl font-bold text-slate-900">{value}</p>
+                <p className="text-xs text-slate-500">{label}</p>
+              </div>
+            ),
+          )}
         </div>
       )}
       <p aria-live="polite" className="mt-3 min-h-5 text-sm text-slate-600">

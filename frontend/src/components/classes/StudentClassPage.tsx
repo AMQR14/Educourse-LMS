@@ -12,8 +12,8 @@ import {
   FileText,
   GraduationCap,
   Send,
-  UserRound,
 } from "lucide-react";
+import ProfileAvatar from "@/components/auth/ProfileAvatar";
 import { apiRequest, saveDownload } from "@/lib/api";
 import type {
   ApiItem,
@@ -288,7 +288,7 @@ export default function StudentClassPage({ classId }: Props) {
               <p className="text-sm font-semibold text-teal-800">Ruang kelas</p>
               <h1 className="mt-1 text-2xl font-bold text-slate-900">{kelas.nama}</h1>
               <p className="mt-2 flex items-center gap-2 text-sm text-slate-600">
-                <UserRound aria-hidden="true" className="size-4" />
+                <ProfileAvatar name={kelas.guru?.nama} profilePicture={kelas.guru?.profile_picture} size="xs" userId={kelas.guru?.id} />
                 {kelas.guru?.nama ?? "Guru"}
               </p>
               {kelas.deskripsi && (
@@ -299,9 +299,9 @@ export default function StudentClassPage({ classId }: Props) {
             </div>
           </div>
           <div className="grid grid-cols-3 gap-2 sm:min-w-64">
-            <div className="rounded-lg bg-slate-50 p-3 text-center"><p className="text-lg font-bold text-slate-900">{materials.length}</p><p className="text-xs text-slate-500">Materi</p></div>
-            <div className="rounded-lg bg-slate-50 p-3 text-center"><p className="text-lg font-bold text-slate-900">{tasks.length}</p><p className="text-xs text-slate-500">Tugas</p></div>
-            <div className="rounded-lg bg-slate-50 p-3 text-center"><p className="text-lg font-bold text-slate-900">{exams.length}</p><p className="text-xs text-slate-500">Ujian</p></div>
+            <Link className="rounded-lg bg-slate-50 p-3 text-center transition hover:bg-teal-50" href="/siswa/materi"><p className="text-lg font-bold text-slate-900">{materials.length}</p><p className="text-xs text-slate-500">Materi</p></Link>
+            <Link className="rounded-lg bg-slate-50 p-3 text-center transition hover:bg-teal-50" href="/siswa/tugas"><p className="text-lg font-bold text-slate-900">{tasks.length}</p><p className="text-xs text-slate-500">Tugas</p></Link>
+            <Link className="rounded-lg bg-slate-50 p-3 text-center transition hover:bg-teal-50" href="/siswa/ujian"><p className="text-lg font-bold text-slate-900">{exams.length}</p><p className="text-xs text-slate-500">Ujian</p></Link>
           </div>
         </div>
       </Card>
@@ -331,6 +331,11 @@ export default function StudentClassPage({ classId }: Props) {
               const title = item.data.judul;
               const description = item.data.text;
               const submittedTask = isTask ? submissions[item.id] : null;
+              const detailHref = isMaterial
+                ? `/siswa/materi/${item.data.id}`
+                : isTask
+                  ? `/siswa/tugas/${item.data.id}`
+                  : `/siswa/ujian/${item.data.id}`;
               return (
                 <li className="relative pl-12" key={`${item.type}-${item.id}`}>
                   <span className="absolute left-0 top-4 z-10 grid size-10 place-items-center rounded-full border border-slate-200 bg-white text-teal-800">
@@ -340,7 +345,11 @@ export default function StudentClassPage({ classId }: Props) {
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
                         <span className="text-xs font-bold uppercase tracking-wide text-teal-800">{label}</span>
-                        <h2 className="mt-1 text-lg font-bold text-slate-900">{title}</h2>
+                        <h2 className="mt-1 text-lg font-bold text-slate-900">
+                          <Link className="hover:text-teal-800 hover:underline" href={detailHref}>
+                            {title}
+                          </Link>
+                        </h2>
                       </div>
                       <time className="flex items-center gap-1.5 text-xs text-slate-500" dateTime={item.date}>
                         <CalendarClock aria-hidden="true" className="size-4" />
@@ -348,10 +357,22 @@ export default function StudentClassPage({ classId }: Props) {
                       </time>
                     </div>
                     {description && <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-600">{description}</p>}
-                    {isMaterial && item.data.file && (
-                      <div className="mt-4 flex flex-wrap gap-2"><FilePreview fallbackName={item.data.file.split("/").pop()} name={item.data.file.split("/").pop() || item.data.judul} url={`/uploads/${item.data.id}/download`} /><Button onClick={() => void downloadMaterial(item.data)} size="small" variant="secondary">
-                        <Download aria-hidden="true" className="size-4" />Unduh materi
-                      </Button></div>
+                    {isMaterial && (
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
+                        <div className="flex flex-wrap gap-2">
+                          {item.data.file && (
+                            <>
+                              <FilePreview fallbackName={item.data.file.split("/").pop()} name={item.data.file.split("/").pop() || item.data.judul} url={`/uploads/${item.data.id}/download`} />
+                              <Button onClick={() => void downloadMaterial(item.data)} size="small" variant="secondary">
+                                <Download aria-hidden="true" className="size-4" />Unduh materi
+                              </Button>
+                            </>
+                          )}
+                        </div>
+                        <Link className="inline-flex min-h-10 items-center justify-center rounded-full border border-slate-300 bg-white px-4 text-base font-medium text-slate-800 transition hover:bg-slate-50" href={detailHref}>
+                          Buka materi
+                        </Link>
+                      </div>
                     )}
                     {isTask && (
                       <div className="mt-5 space-y-4">
@@ -397,7 +418,7 @@ export default function StudentClassPage({ classId }: Props) {
                           </div>
                         )}
                         <div className="flex flex-wrap justify-end border-t border-slate-100 pt-4">
-                          <Link className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-blue-700 px-3 text-sm font-medium text-white hover:bg-blue-800" href={`/siswa/tugas/${item.data.id}`}>
+                          <Link className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-blue-700 px-4 text-base font-medium text-white hover:bg-blue-800" href={`/siswa/tugas/${item.data.id}`}>
                             <Send aria-hidden="true" className="size-4" />
                             {submittedTask ? "Kirim ulang tugas" : "Kumpulkan tugas"}
                           </Link>
@@ -413,7 +434,7 @@ export default function StudentClassPage({ classId }: Props) {
                           </div>
                           <div className="rounded-lg bg-slate-50 p-3">
                             <p className="text-xs font-medium text-slate-500">Durasi</p>
-                            <p className="mt-1 text-sm font-semibold text-slate-800">{item.data.durasi_menit ? `${item.data.durasi_menit} menit` : "Tidak ditentukan"}</p>
+                            <p className="mt-1 text-sm font-semibold text-slate-800">{item.data.durasi_menit ? `${item.data.durasi_menit} menit` : "Tanpa batas waktu"}</p>
                           </div>
                           <div className="rounded-lg bg-slate-50 p-3">
                             <p className="text-xs font-medium text-slate-500">Status ujian</p>
@@ -436,7 +457,7 @@ export default function StudentClassPage({ classId }: Props) {
                           </p>
                         )}
                         <div className="flex justify-end border-t border-slate-100 pt-4">
-                          <Link className="inline-flex min-h-10 items-center rounded-full bg-blue-700 px-4 text-sm font-medium text-white hover:bg-blue-800" href={`/siswa/ujian/${item.data.id}`}>
+                          <Link className="inline-flex min-h-10 items-center rounded-full bg-blue-700 px-4 text-base font-medium text-white hover:bg-blue-800" href={`/siswa/ujian/${item.data.id}`}>
                             {examResults[item.data.id]?.status === "berlangsung" ? "Lanjutkan ujian" : examResults[item.data.id] ? "Lihat hasil" : "Buka ujian"}
                           </Link>
                         </div>

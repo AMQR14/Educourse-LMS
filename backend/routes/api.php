@@ -3,6 +3,7 @@
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\KelasController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TugasController;
 use App\Http\Controllers\UjianController;
 use App\Http\Controllers\UploadController;
@@ -14,6 +15,7 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/users/{user}/profile-picture', [ProfileController::class, 'userPicture']);
 
     Route::middleware('role:admin')->group(function () {
         Route::get('/admin/analytics', [AdminDashboardController::class, 'analytics']);
@@ -65,6 +67,10 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     Route::middleware('role:guru,siswa')->group(function () {
+        Route::get('/profile', [ProfileController::class, 'show']);
+        Route::get('/profile/picture', [ProfileController::class, 'picture']);
+        Route::post('/profile/picture', [ProfileController::class, 'updatePicture']);
+        Route::delete('/profile/picture', [ProfileController::class, 'deletePicture']);
         Route::get('/kelas/{kelasId}/tugas', [TugasController::class, 'index']);
         Route::get('/kelas/{kelasId}/ujian', [UjianController::class, 'index']);
         Route::get('/kelas/{kelasId}/uploads', [UploadController::class, 'index']);
