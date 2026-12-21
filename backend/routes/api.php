@@ -31,6 +31,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('role:admin,guru')->group(function () {
         Route::put('/kelas/{kelasId}', [KelasController::class, 'update']);
         Route::get('/kelas/{kelasId}/anggota', [KelasController::class, 'members']);
+        Route::get('/kelas/{kelasId}/anggota/tersedia', [KelasController::class, 'availableMembers']);
+        Route::post('/kelas/{kelasId}/anggota', [KelasController::class, 'addMember']);
         Route::delete('/kelas/{kelasId}/anggota/{userId}', [KelasController::class, 'removeMember']);
     });
 
@@ -49,6 +51,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/ujian/{ujianId}/hasil', [UjianController::class, 'results']);
         Route::put('/ujian/{ujianId}/hasil/{hasilId}/soal/{soalId}/grade', [UjianController::class, 'gradeEssay']);
         Route::post('/kelas/{kelasId}/uploads', [UploadController::class, 'store']);
+        Route::put('/uploads/{uploadId}', [UploadController::class, 'update']);
         Route::delete('/uploads/{uploadId}', [UploadController::class, 'destroy']);
     });
 
@@ -65,6 +68,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/kelas/{kelasId}/tugas', [TugasController::class, 'index']);
         Route::get('/kelas/{kelasId}/ujian', [UjianController::class, 'index']);
         Route::get('/kelas/{kelasId}/uploads', [UploadController::class, 'index']);
+        Route::get('/uploads/{uploadId}', [UploadController::class, 'show']);
         Route::get('/uploads/{uploadId}/download', [UploadController::class, 'download']);
         Route::get('/tugas/{tugasId}', [TugasController::class, 'show']);
         Route::get('/tugas/{tugasId}/download', [TugasController::class, 'downloadTugas']);

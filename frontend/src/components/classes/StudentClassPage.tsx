@@ -1,10 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ArrowLeft,
   BookOpen,
   CalendarClock,
   ClipboardList,
@@ -15,7 +14,7 @@ import {
   Send,
   UserRound,
 } from "lucide-react";
-import { ApiError, apiRequest, saveDownload } from "@/lib/api";
+import { apiRequest, saveDownload } from "@/lib/api";
 import type {
   ApiItem,
   ApiList,
@@ -29,7 +28,9 @@ import type {
 import { formatDate, formatExamDate, parseLocalDateTime } from "@/lib/lms";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
-import Modal from "@/components/ui/Modal";
+import { LoadingSkeleton, SkeletonBlock } from "@/components/ui/Skeleton";
+import { FilePreview } from "@/components/ui/FileUploadField";
+import { BackButton, BackLink } from "@/components/ui/BackLink";
 
 type ClassEvent =
   | { type: "material"; id: number; date: string; data: UploadMateri }
@@ -52,11 +53,6 @@ export default function StudentClassPage({ classId }: Props) {
   const [hiddenExamResults, setHiddenExamResults] = useState<Record<number, boolean>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [selectedTask, setSelectedTask] = useState<Tugas | null>(null);
-  const [answer, setAnswer] = useState("");
-  const [file, setFile] = useState<File | null>(null);
-  const [working, setWorking] = useState(false);
-  const [notice, setNotice] = useState("");
 
   const loadClass = useCallback(async () => {
     setLoading(true);
@@ -69,29 +65,15 @@ export default function StudentClassPage({ classId }: Props) {
           apiRequest<ApiList<Tugas>>(`/kelas/${classId}/tugas`),
           apiRequest<ApiList<Ujian>>(`/kelas/${classId}/ujian`),
         ]);
-      const taskSubmissions = await Promise.all(
-        taskResponse.data.map(async (task) => {
-          const response = await apiRequest<ApiItem<Pengumpulan | null>>(
-            `/tugas/${task.id}/submission`,
-          );
-          return [task.id, response.data] as const;
-        }),
-      );
-      const examAttempts = await Promise.all(
-        examResponse.data.map(async (exam) => {
-          try {
-            const response = await apiRequest<ApiItem<HasilUjian | null>>(
-              `/ujian/${exam.id}/hasil-saya`,
-            );
-            return { id: exam.id, result: response.data, hidden: false };
-          } catch (requestError) {
-            if (requestError instanceof ApiError && requestError.status === 403) {
-              return { id: exam.id, result: null, hidden: true };
-            }
-            throw requestError;
-          }
-        }),
-      );
+      const taskSubmissions = taskResponse.data.map((task) => [
+        task.id,
+        task.pengumpulan?.[0] ?? null,
+      ] as const);
+      const examAttempts = examResponse.data.map((exam) => ({
+        id: exam.id,
+        result: exam.hasil_saya ?? null,
+        hidden: exam.hasil_disembunyikan ?? false,
+      }));
       setKelas(classResponse.data);
       setMaterials(materialResponse.data);
       setTasks(taskResponse.data);
@@ -136,44 +118,8 @@ export default function StudentClassPage({ classId }: Props) {
       (Number.isNaN(rightTime) ? 0 : rightTime);
   }), [exams, materials, tasks]);
 
-  async function submitTask(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!selectedTask || working) return;
-    if (!answer.trim() && !file) {
-      setError("Isi jawaban atau pilih file pengumpulan.");
-      return;
-    }
-    if (file && file.size > 10 * 1024 * 1024) {
-      setError("Ukuran file pengumpulan maksimal 10 MB.");
-      return;
-    }
-
-    setWorking(true);
-    setError("");
-    try {
-      const body = new FormData();
-      if (answer.trim()) body.set("jawaban", answer.trim());
-      if (file) body.set("file", file);
-      const response = await apiRequest<ApiItem<Pengumpulan>>(
-        `/tugas/${selectedTask.id}/submit`,
-        { method: "POST", body },
-      );
-      setSubmissions((current) => ({
-        ...current,
-        [selectedTask.id]: response.data,
-      }));
-      setNotice(response.message ?? "Pengumpulan berhasil dikirim.");
-      setAnswer("");
-      setFile(null);
-      setSelectedTask(null);
-    } catch (submitError) {
-      setError(errorMessage(submitError));
-    } finally {
-      setWorking(false);
-    }
-  }
-
   async function downloadMaterial(material: UploadMateri) {
+    if (!material.file) return;
     setError("");
     try {
       await saveDownload(
@@ -208,10 +154,46 @@ export default function StudentClassPage({ classId }: Props) {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-5xl">
-        <Card title="Memuat kelas">
-          <p className="py-4 text-sm text-slate-500">Memuat materi, tugas, dan ujian…</p>
-        </Card>
+      <div className="mx-auto max-w-5xl space-y-5">
+        <LoadingSkeleton className="space-y-5" label="Memuat ruang kelas">
+          <SkeletonBlock className="h-5 w-40" />
+          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+              <div className="flex flex-1 gap-4">
+                <SkeletonBlock className="size-12 shrink-0 rounded-xl" />
+                <div className="flex-1">
+                  <SkeletonBlock className="h-4 w-28" />
+                  <SkeletonBlock className="mt-3 h-7 w-2/3" />
+                  <SkeletonBlock className="mt-3 h-4 w-36" />
+                  <SkeletonBlock className="mt-3 h-4 w-full" />
+                  <SkeletonBlock className="mt-2 h-4 w-4/5" />
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-2 sm:min-w-64">
+                <SkeletonBlock className="h-16 rounded-lg" />
+                <SkeletonBlock className="h-16 rounded-lg" />
+                <SkeletonBlock className="h-16 rounded-lg" />
+              </div>
+            </div>
+          </section>
+          <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div className="border-b border-slate-200 px-5 py-4">
+              <SkeletonBlock className="h-5 w-44" />
+              <SkeletonBlock className="mt-2 h-4 w-64" />
+            </div>
+            <div className="space-y-4 p-5">
+              {[0, 1].map((item) => (
+                <div className="rounded-xl border border-slate-200 p-5" key={item}>
+                  <SkeletonBlock className="h-4 w-24" />
+                  <SkeletonBlock className="mt-3 h-6 w-2/3" />
+                  <SkeletonBlock className="mt-3 h-4 w-full" />
+                  <SkeletonBlock className="mt-2 h-4 w-4/5" />
+                  <SkeletonBlock className="mt-4 h-10 w-36 rounded-full" />
+                </div>
+              ))}
+            </div>
+          </section>
+        </LoadingSkeleton>
       </div>
     );
   }
@@ -224,7 +206,7 @@ export default function StudentClassPage({ classId }: Props) {
         </p>
         <div className="flex gap-2">
           <Button onClick={() => void loadClass()} size="small" variant="secondary">Coba lagi</Button>
-          <Button onClick={() => router.push("/siswa/kelas")} size="small" variant="quiet">Kembali ke kelas</Button>
+          <BackButton onClick={() => router.push("/siswa/kelas")}>Kembali ke kelas</BackButton>
         </div>
       </div>
     );
@@ -294,13 +276,7 @@ export default function StudentClassPage({ classId }: Props) {
 
   return (
     <div className="mx-auto max-w-5xl space-y-5">
-      <Link
-        className="inline-flex items-center gap-2 text-sm font-semibold text-teal-800 hover:underline"
-        href="/siswa/kelas"
-      >
-        <ArrowLeft aria-hidden="true" className="size-4" />
-        Semua kelas
-      </Link>
+      <BackLink href="/siswa/kelas">Semua kelas</BackLink>
 
       <Card className="border-teal-100" aria-label={`Kelas ${kelas.nama}`}>
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
@@ -335,12 +311,6 @@ export default function StudentClassPage({ classId }: Props) {
           {error}
         </p>
       )}
-      {notice && (
-        <p aria-live="polite" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800" role="status">
-          {notice}
-        </p>
-      )}
-
       <Card
         description="Materi, tugas, dan ujian disusun berdasarkan waktu ditambahkan, dari yang paling lama."
         title="Alur pembelajaran"
@@ -366,7 +336,7 @@ export default function StudentClassPage({ classId }: Props) {
                   <span className="absolute left-0 top-4 z-10 grid size-10 place-items-center rounded-full border border-slate-200 bg-white text-teal-800">
                     <Icon aria-hidden="true" className="size-5" />
                   </span>
-                  <article className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
+                  <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
                         <span className="text-xs font-bold uppercase tracking-wide text-teal-800">{label}</span>
@@ -378,10 +348,10 @@ export default function StudentClassPage({ classId }: Props) {
                       </time>
                     </div>
                     {description && <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-600">{description}</p>}
-                    {isMaterial && (
-                      <Button className="mt-4" onClick={() => void downloadMaterial(item.data)} size="small" variant="secondary">
+                    {isMaterial && item.data.file && (
+                      <div className="mt-4 flex flex-wrap gap-2"><FilePreview fallbackName={item.data.file.split("/").pop()} name={item.data.file.split("/").pop() || item.data.judul} url={`/uploads/${item.data.id}/download`} /><Button onClick={() => void downloadMaterial(item.data)} size="small" variant="secondary">
                         <Download aria-hidden="true" className="size-4" />Unduh materi
-                      </Button>
+                      </Button></div>
                     )}
                     {isTask && (
                       <div className="mt-5 space-y-4">
@@ -404,14 +374,14 @@ export default function StudentClassPage({ classId }: Props) {
                         {(item.data.file || submittedTask?.file) && (
                           <div className="flex flex-wrap gap-2">
                             {item.data.file && (
-                              <Button onClick={() => void downloadTask(item.data)} size="small" variant="quiet">
+                              <><FilePreview fallbackName={`tugas-${item.data.id}`} name={`Lampiran tugas · ${item.data.judul}`} url={`/tugas/${item.data.id}/download`} /><Button onClick={() => void downloadTask(item.data)} size="small" variant="quiet">
                                 <Download aria-hidden="true" className="size-4" />Lampiran tugas
-                              </Button>
+                              </Button></>
                             )}
                             {submittedTask?.file && (
-                              <Button onClick={() => void downloadSubmission(submittedTask)} size="small" variant="quiet">
+                              <><FilePreview fallbackName={`pengumpulan-${submittedTask.id}`} name="File jawaban saya" url={`/pengumpulan/${submittedTask.id}/download`} /><Button onClick={() => void downloadSubmission(submittedTask)} size="small" variant="quiet">
                                 <Download aria-hidden="true" className="size-4" />Jawaban saya
-                              </Button>
+                              </Button></>
                             )}
                           </div>
                         )}
@@ -427,17 +397,10 @@ export default function StudentClassPage({ classId }: Props) {
                           </div>
                         )}
                         <div className="flex flex-wrap justify-end border-t border-slate-100 pt-4">
-                          <Button
-                            onClick={() => {
-                              setSelectedTask(item.data);
-                              setAnswer(submittedTask?.jawaban ?? "");
-                              setFile(null);
-                            }}
-                            size="small"
-                          >
+                          <Link className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-blue-700 px-3 text-sm font-medium text-white hover:bg-blue-800" href={`/siswa/tugas/${item.data.id}`}>
                             <Send aria-hidden="true" className="size-4" />
                             {submittedTask ? "Kirim ulang tugas" : "Kumpulkan tugas"}
-                          </Button>
+                          </Link>
                         </div>
                       </div>
                     )}
@@ -487,47 +450,6 @@ export default function StudentClassPage({ classId }: Props) {
         )}
       </Card>
 
-      <Modal
-        description={selectedTask?.judul ?? "Kirim jawaban atau file untuk tugas ini."}
-        footer={
-          <>
-            <Button disabled={working} onClick={() => setSelectedTask(null)} variant="secondary">Batal</Button>
-            <Button disabled={working} form="class-task-submit" type="submit">{working ? "Mengirim…" : "Kirim tugas"}</Button>
-          </>
-        }
-        isOpen={Boolean(selectedTask)}
-        onClose={() => { if (!working) setSelectedTask(null); }}
-        title="Pengumpulan tugas"
-      >
-        {selectedTask && (
-          <form className="space-y-4" id="class-task-submit" onSubmit={submitTask}>
-            <label className="block text-sm font-medium text-slate-800" htmlFor="class-task-answer">
-              Jawaban
-              <textarea
-                className="mt-1 block min-h-28 w-full rounded-md border border-slate-300 p-3"
-                id="class-task-answer"
-                onChange={(event) => setAnswer(event.target.value)}
-                value={answer}
-              />
-            </label>
-            <label className="block text-sm font-medium text-slate-800" htmlFor="class-task-file">
-              File jawaban (opsional, maks. 10 MB)
-              <input
-                className="mt-1 block w-full text-sm"
-                id="class-task-file"
-                onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-                type="file"
-              />
-            </label>
-            {selectedTask.file && (
-              <Button onClick={() => void downloadTask(selectedTask)} size="small" variant="quiet">
-                <Download aria-hidden="true" className="size-4" />Unduh lampiran tugas
-              </Button>
-            )}
-            {error && <p className="text-sm text-red-700" role="alert">{error}</p>}
-          </form>
-        )}
-      </Modal>
     </div>
   );
 }

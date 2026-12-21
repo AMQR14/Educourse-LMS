@@ -41,10 +41,10 @@ type LayoutConfig<Route extends LayoutRoutes = LayoutRoutes> = {
 } & ParamMatchingExports<Route>
 
 
-// Validate ../../../src/app/admin/aktivitas/page.tsx
+// Validate ../../../src/app/(workspace)/admin/aktivitas/page.tsx
 {
   type __IsExpected<Specific extends AppPageConfig<"/admin/aktivitas">> = Specific
-  const handler = {} as typeof import("../../../src/app/admin/aktivitas/page.js")
+  const handler = {} as typeof import("../../../src/app/(workspace)/admin/aktivitas/page.js")
   type __Check = __IsExpected<typeof handler>
   
   type __ParamMatchingValue =
@@ -58,10 +58,10 @@ type LayoutConfig<Route extends LayoutRoutes = LayoutRoutes> = {
   type __Unused = __Check
 }
 
-// Validate ../../../src/app/admin/kelas/page.tsx
+// Validate ../../../src/app/(workspace)/admin/kelas/page.tsx
 {
   type __IsExpected<Specific extends AppPageConfig<"/admin/kelas">> = Specific
-  const handler = {} as typeof import("../../../src/app/admin/kelas/page.js")
+  const handler = {} as typeof import("../../../src/app/(workspace)/admin/kelas/page.js")
   type __Check = __IsExpected<typeof handler>
   
   type __ParamMatchingValue =
@@ -75,10 +75,10 @@ type LayoutConfig<Route extends LayoutRoutes = LayoutRoutes> = {
   type __Unused = __Check
 }
 
-// Validate ../../../src/app/admin/page.tsx
+// Validate ../../../src/app/(workspace)/admin/page.tsx
 {
   type __IsExpected<Specific extends AppPageConfig<"/admin">> = Specific
-  const handler = {} as typeof import("../../../src/app/admin/page.js")
+  const handler = {} as typeof import("../../../src/app/(workspace)/admin/page.js")
   type __Check = __IsExpected<typeof handler>
   
   type __ParamMatchingValue =
@@ -92,10 +92,10 @@ type LayoutConfig<Route extends LayoutRoutes = LayoutRoutes> = {
   type __Unused = __Check
 }
 
-// Validate ../../../src/app/admin/pengguna/page.tsx
+// Validate ../../../src/app/(workspace)/admin/pengguna/page.tsx
 {
   type __IsExpected<Specific extends AppPageConfig<"/admin/pengguna">> = Specific
-  const handler = {} as typeof import("../../../src/app/admin/pengguna/page.js")
+  const handler = {} as typeof import("../../../src/app/(workspace)/admin/pengguna/page.js")
   type __Check = __IsExpected<typeof handler>
   
   type __ParamMatchingValue =
@@ -109,10 +109,10 @@ type LayoutConfig<Route extends LayoutRoutes = LayoutRoutes> = {
   type __Unused = __Check
 }
 
-// Validate ../../../src/app/guru/kelas/[id]/page.tsx
+// Validate ../../../src/app/(workspace)/guru/kelas/[id]/page.tsx
 {
   type __IsExpected<Specific extends AppPageConfig<"/guru/kelas/[id]">> = Specific
-  const handler = {} as typeof import("../../../src/app/guru/kelas/[id]/page.js")
+  const handler = {} as typeof import("../../../src/app/(workspace)/guru/kelas/[id]/page.js")
   type __Check = __IsExpected<typeof handler>
   
   type __ParamMatchingValue =
@@ -126,10 +126,10 @@ type LayoutConfig<Route extends LayoutRoutes = LayoutRoutes> = {
   type __Unused = __Check
 }
 
-// Validate ../../../src/app/guru/kelas/page.tsx
+// Validate ../../../src/app/(workspace)/guru/kelas/page.tsx
 {
   type __IsExpected<Specific extends AppPageConfig<"/guru/kelas">> = Specific
-  const handler = {} as typeof import("../../../src/app/guru/kelas/page.js")
+  const handler = {} as typeof import("../../../src/app/(workspace)/guru/kelas/page.js")
   type __Check = __IsExpected<typeof handler>
   
   type __ParamMatchingValue =
@@ -143,10 +143,27 @@ type LayoutConfig<Route extends LayoutRoutes = LayoutRoutes> = {
   type __Unused = __Check
 }
 
-// Validate ../../../src/app/guru/materi/page.tsx
+// Validate ../../../src/app/(workspace)/guru/materi/[id]/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/guru/materi/[id]">> = Specific
+  const handler = {} as typeof import("../../../src/app/(workspace)/guru/materi/[id]/page.js")
+  type __Check = __IsExpected<typeof handler>
+  
+  type __ParamMatchingValue =
+    typeof handler extends { unstable_paramMatching: infer Matcher } ? Matcher :
+    typeof handler extends { unstable_generateParamMatching: (...args: any[]) => infer Matcher } ? Awaited<Matcher> : {}
+  type __InvalidParamMatchingKeys = Exclude<keyof __ParamMatchingValue, keyof ParamMap["/guru/materi/[id]"]>
+  type __AssertNoInvalidParamMatchingKeys<Invalid extends never> = Invalid
+  const __paramMatchingKeyCheck: __AssertNoInvalidParamMatchingKeys<__InvalidParamMatchingKeys> | undefined = undefined
+  void __paramMatchingKeyCheck
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../src/app/(workspace)/guru/materi/page.tsx
 {
   type __IsExpected<Specific extends AppPageConfig<"/guru/materi">> = Specific
-  const handler = {} as typeof import("../../../src/app/guru/materi/page.js")
+  const handler = {} as typeof import("../../../src/app/(workspace)/guru/materi/page.js")
   type __Check = __IsExpected<typeof handler>
   
   type __ParamMatchingValue =
@@ -160,10 +177,10 @@ type LayoutConfig<Route extends LayoutRoutes = LayoutRoutes> = {
   type __Unused = __Check
 }
 
-// Validate ../../../src/app/guru/page.tsx
+// Validate ../../../src/app/(workspace)/guru/page.tsx
 {
   type __IsExpected<Specific extends AppPageConfig<"/guru">> = Specific
-  const handler = {} as typeof import("../../../src/app/guru/page.js")
+  const handler = {} as typeof import("../../../src/app/(workspace)/guru/page.js")
   type __Check = __IsExpected<typeof handler>
   
   type __ParamMatchingValue =
@@ -177,10 +194,27 @@ type LayoutConfig<Route extends LayoutRoutes = LayoutRoutes> = {
   type __Unused = __Check
 }
 
-// Validate ../../../src/app/guru/tugas/page.tsx
+// Validate ../../../src/app/(workspace)/guru/tugas/[id]/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/guru/tugas/[id]">> = Specific
+  const handler = {} as typeof import("../../../src/app/(workspace)/guru/tugas/[id]/page.js")
+  type __Check = __IsExpected<typeof handler>
+  
+  type __ParamMatchingValue =
+    typeof handler extends { unstable_paramMatching: infer Matcher } ? Matcher :
+    typeof handler extends { unstable_generateParamMatching: (...args: any[]) => infer Matcher } ? Awaited<Matcher> : {}
+  type __InvalidParamMatchingKeys = Exclude<keyof __ParamMatchingValue, keyof ParamMap["/guru/tugas/[id]"]>
+  type __AssertNoInvalidParamMatchingKeys<Invalid extends never> = Invalid
+  const __paramMatchingKeyCheck: __AssertNoInvalidParamMatchingKeys<__InvalidParamMatchingKeys> | undefined = undefined
+  void __paramMatchingKeyCheck
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../src/app/(workspace)/guru/tugas/page.tsx
 {
   type __IsExpected<Specific extends AppPageConfig<"/guru/tugas">> = Specific
-  const handler = {} as typeof import("../../../src/app/guru/tugas/page.js")
+  const handler = {} as typeof import("../../../src/app/(workspace)/guru/tugas/page.js")
   type __Check = __IsExpected<typeof handler>
   
   type __ParamMatchingValue =
@@ -194,10 +228,10 @@ type LayoutConfig<Route extends LayoutRoutes = LayoutRoutes> = {
   type __Unused = __Check
 }
 
-// Validate ../../../src/app/guru/ujian/[id]/edit/page.tsx
+// Validate ../../../src/app/(workspace)/guru/ujian/[id]/edit/page.tsx
 {
   type __IsExpected<Specific extends AppPageConfig<"/guru/ujian/[id]/edit">> = Specific
-  const handler = {} as typeof import("../../../src/app/guru/ujian/[id]/edit/page.js")
+  const handler = {} as typeof import("../../../src/app/(workspace)/guru/ujian/[id]/edit/page.js")
   type __Check = __IsExpected<typeof handler>
   
   type __ParamMatchingValue =
@@ -211,10 +245,10 @@ type LayoutConfig<Route extends LayoutRoutes = LayoutRoutes> = {
   type __Unused = __Check
 }
 
-// Validate ../../../src/app/guru/ujian/[id]/page.tsx
+// Validate ../../../src/app/(workspace)/guru/ujian/[id]/page.tsx
 {
   type __IsExpected<Specific extends AppPageConfig<"/guru/ujian/[id]">> = Specific
-  const handler = {} as typeof import("../../../src/app/guru/ujian/[id]/page.js")
+  const handler = {} as typeof import("../../../src/app/(workspace)/guru/ujian/[id]/page.js")
   type __Check = __IsExpected<typeof handler>
   
   type __ParamMatchingValue =
@@ -228,10 +262,10 @@ type LayoutConfig<Route extends LayoutRoutes = LayoutRoutes> = {
   type __Unused = __Check
 }
 
-// Validate ../../../src/app/guru/ujian/[id]/soal/page.tsx
+// Validate ../../../src/app/(workspace)/guru/ujian/[id]/soal/page.tsx
 {
   type __IsExpected<Specific extends AppPageConfig<"/guru/ujian/[id]/soal">> = Specific
-  const handler = {} as typeof import("../../../src/app/guru/ujian/[id]/soal/page.js")
+  const handler = {} as typeof import("../../../src/app/(workspace)/guru/ujian/[id]/soal/page.js")
   type __Check = __IsExpected<typeof handler>
   
   type __ParamMatchingValue =
@@ -245,10 +279,10 @@ type LayoutConfig<Route extends LayoutRoutes = LayoutRoutes> = {
   type __Unused = __Check
 }
 
-// Validate ../../../src/app/guru/ujian/baru/page.tsx
+// Validate ../../../src/app/(workspace)/guru/ujian/baru/page.tsx
 {
   type __IsExpected<Specific extends AppPageConfig<"/guru/ujian/baru">> = Specific
-  const handler = {} as typeof import("../../../src/app/guru/ujian/baru/page.js")
+  const handler = {} as typeof import("../../../src/app/(workspace)/guru/ujian/baru/page.js")
   type __Check = __IsExpected<typeof handler>
   
   type __ParamMatchingValue =
@@ -262,10 +296,10 @@ type LayoutConfig<Route extends LayoutRoutes = LayoutRoutes> = {
   type __Unused = __Check
 }
 
-// Validate ../../../src/app/guru/ujian/page.tsx
+// Validate ../../../src/app/(workspace)/guru/ujian/page.tsx
 {
   type __IsExpected<Specific extends AppPageConfig<"/guru/ujian">> = Specific
-  const handler = {} as typeof import("../../../src/app/guru/ujian/page.js")
+  const handler = {} as typeof import("../../../src/app/(workspace)/guru/ujian/page.js")
   type __Check = __IsExpected<typeof handler>
   
   type __ParamMatchingValue =
@@ -279,16 +313,169 @@ type LayoutConfig<Route extends LayoutRoutes = LayoutRoutes> = {
   type __Unused = __Check
 }
 
-// Validate ../../../src/app/login/page.tsx
+// Validate ../../../src/app/(workspace)/login/page.tsx
 {
   type __IsExpected<Specific extends AppPageConfig<"/login">> = Specific
-  const handler = {} as typeof import("../../../src/app/login/page.js")
+  const handler = {} as typeof import("../../../src/app/(workspace)/login/page.js")
   type __Check = __IsExpected<typeof handler>
   
   type __ParamMatchingValue =
     typeof handler extends { unstable_paramMatching: infer Matcher } ? Matcher :
     typeof handler extends { unstable_generateParamMatching: (...args: any[]) => infer Matcher } ? Awaited<Matcher> : {}
   type __InvalidParamMatchingKeys = Exclude<keyof __ParamMatchingValue, keyof ParamMap["/login"]>
+  type __AssertNoInvalidParamMatchingKeys<Invalid extends never> = Invalid
+  const __paramMatchingKeyCheck: __AssertNoInvalidParamMatchingKeys<__InvalidParamMatchingKeys> | undefined = undefined
+  void __paramMatchingKeyCheck
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../src/app/(workspace)/siswa/kelas/[id]/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/siswa/kelas/[id]">> = Specific
+  const handler = {} as typeof import("../../../src/app/(workspace)/siswa/kelas/[id]/page.js")
+  type __Check = __IsExpected<typeof handler>
+  
+  type __ParamMatchingValue =
+    typeof handler extends { unstable_paramMatching: infer Matcher } ? Matcher :
+    typeof handler extends { unstable_generateParamMatching: (...args: any[]) => infer Matcher } ? Awaited<Matcher> : {}
+  type __InvalidParamMatchingKeys = Exclude<keyof __ParamMatchingValue, keyof ParamMap["/siswa/kelas/[id]"]>
+  type __AssertNoInvalidParamMatchingKeys<Invalid extends never> = Invalid
+  const __paramMatchingKeyCheck: __AssertNoInvalidParamMatchingKeys<__InvalidParamMatchingKeys> | undefined = undefined
+  void __paramMatchingKeyCheck
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../src/app/(workspace)/siswa/kelas/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/siswa/kelas">> = Specific
+  const handler = {} as typeof import("../../../src/app/(workspace)/siswa/kelas/page.js")
+  type __Check = __IsExpected<typeof handler>
+  
+  type __ParamMatchingValue =
+    typeof handler extends { unstable_paramMatching: infer Matcher } ? Matcher :
+    typeof handler extends { unstable_generateParamMatching: (...args: any[]) => infer Matcher } ? Awaited<Matcher> : {}
+  type __InvalidParamMatchingKeys = Exclude<keyof __ParamMatchingValue, keyof ParamMap["/siswa/kelas"]>
+  type __AssertNoInvalidParamMatchingKeys<Invalid extends never> = Invalid
+  const __paramMatchingKeyCheck: __AssertNoInvalidParamMatchingKeys<__InvalidParamMatchingKeys> | undefined = undefined
+  void __paramMatchingKeyCheck
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../src/app/(workspace)/siswa/materi/[id]/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/siswa/materi/[id]">> = Specific
+  const handler = {} as typeof import("../../../src/app/(workspace)/siswa/materi/[id]/page.js")
+  type __Check = __IsExpected<typeof handler>
+  
+  type __ParamMatchingValue =
+    typeof handler extends { unstable_paramMatching: infer Matcher } ? Matcher :
+    typeof handler extends { unstable_generateParamMatching: (...args: any[]) => infer Matcher } ? Awaited<Matcher> : {}
+  type __InvalidParamMatchingKeys = Exclude<keyof __ParamMatchingValue, keyof ParamMap["/siswa/materi/[id]"]>
+  type __AssertNoInvalidParamMatchingKeys<Invalid extends never> = Invalid
+  const __paramMatchingKeyCheck: __AssertNoInvalidParamMatchingKeys<__InvalidParamMatchingKeys> | undefined = undefined
+  void __paramMatchingKeyCheck
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../src/app/(workspace)/siswa/materi/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/siswa/materi">> = Specific
+  const handler = {} as typeof import("../../../src/app/(workspace)/siswa/materi/page.js")
+  type __Check = __IsExpected<typeof handler>
+  
+  type __ParamMatchingValue =
+    typeof handler extends { unstable_paramMatching: infer Matcher } ? Matcher :
+    typeof handler extends { unstable_generateParamMatching: (...args: any[]) => infer Matcher } ? Awaited<Matcher> : {}
+  type __InvalidParamMatchingKeys = Exclude<keyof __ParamMatchingValue, keyof ParamMap["/siswa/materi"]>
+  type __AssertNoInvalidParamMatchingKeys<Invalid extends never> = Invalid
+  const __paramMatchingKeyCheck: __AssertNoInvalidParamMatchingKeys<__InvalidParamMatchingKeys> | undefined = undefined
+  void __paramMatchingKeyCheck
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../src/app/(workspace)/siswa/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/siswa">> = Specific
+  const handler = {} as typeof import("../../../src/app/(workspace)/siswa/page.js")
+  type __Check = __IsExpected<typeof handler>
+  
+  type __ParamMatchingValue =
+    typeof handler extends { unstable_paramMatching: infer Matcher } ? Matcher :
+    typeof handler extends { unstable_generateParamMatching: (...args: any[]) => infer Matcher } ? Awaited<Matcher> : {}
+  type __InvalidParamMatchingKeys = Exclude<keyof __ParamMatchingValue, keyof ParamMap["/siswa"]>
+  type __AssertNoInvalidParamMatchingKeys<Invalid extends never> = Invalid
+  const __paramMatchingKeyCheck: __AssertNoInvalidParamMatchingKeys<__InvalidParamMatchingKeys> | undefined = undefined
+  void __paramMatchingKeyCheck
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../src/app/(workspace)/siswa/tugas/[id]/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/siswa/tugas/[id]">> = Specific
+  const handler = {} as typeof import("../../../src/app/(workspace)/siswa/tugas/[id]/page.js")
+  type __Check = __IsExpected<typeof handler>
+  
+  type __ParamMatchingValue =
+    typeof handler extends { unstable_paramMatching: infer Matcher } ? Matcher :
+    typeof handler extends { unstable_generateParamMatching: (...args: any[]) => infer Matcher } ? Awaited<Matcher> : {}
+  type __InvalidParamMatchingKeys = Exclude<keyof __ParamMatchingValue, keyof ParamMap["/siswa/tugas/[id]"]>
+  type __AssertNoInvalidParamMatchingKeys<Invalid extends never> = Invalid
+  const __paramMatchingKeyCheck: __AssertNoInvalidParamMatchingKeys<__InvalidParamMatchingKeys> | undefined = undefined
+  void __paramMatchingKeyCheck
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../src/app/(workspace)/siswa/tugas/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/siswa/tugas">> = Specific
+  const handler = {} as typeof import("../../../src/app/(workspace)/siswa/tugas/page.js")
+  type __Check = __IsExpected<typeof handler>
+  
+  type __ParamMatchingValue =
+    typeof handler extends { unstable_paramMatching: infer Matcher } ? Matcher :
+    typeof handler extends { unstable_generateParamMatching: (...args: any[]) => infer Matcher } ? Awaited<Matcher> : {}
+  type __InvalidParamMatchingKeys = Exclude<keyof __ParamMatchingValue, keyof ParamMap["/siswa/tugas"]>
+  type __AssertNoInvalidParamMatchingKeys<Invalid extends never> = Invalid
+  const __paramMatchingKeyCheck: __AssertNoInvalidParamMatchingKeys<__InvalidParamMatchingKeys> | undefined = undefined
+  void __paramMatchingKeyCheck
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../src/app/(workspace)/siswa/ujian/[id]/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/siswa/ujian/[id]">> = Specific
+  const handler = {} as typeof import("../../../src/app/(workspace)/siswa/ujian/[id]/page.js")
+  type __Check = __IsExpected<typeof handler>
+  
+  type __ParamMatchingValue =
+    typeof handler extends { unstable_paramMatching: infer Matcher } ? Matcher :
+    typeof handler extends { unstable_generateParamMatching: (...args: any[]) => infer Matcher } ? Awaited<Matcher> : {}
+  type __InvalidParamMatchingKeys = Exclude<keyof __ParamMatchingValue, keyof ParamMap["/siswa/ujian/[id]"]>
+  type __AssertNoInvalidParamMatchingKeys<Invalid extends never> = Invalid
+  const __paramMatchingKeyCheck: __AssertNoInvalidParamMatchingKeys<__InvalidParamMatchingKeys> | undefined = undefined
+  void __paramMatchingKeyCheck
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../src/app/(workspace)/siswa/ujian/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/siswa/ujian">> = Specific
+  const handler = {} as typeof import("../../../src/app/(workspace)/siswa/ujian/page.js")
+  type __Check = __IsExpected<typeof handler>
+  
+  type __ParamMatchingValue =
+    typeof handler extends { unstable_paramMatching: infer Matcher } ? Matcher :
+    typeof handler extends { unstable_generateParamMatching: (...args: any[]) => infer Matcher } ? Awaited<Matcher> : {}
+  type __InvalidParamMatchingKeys = Exclude<keyof __ParamMatchingValue, keyof ParamMap["/siswa/ujian"]>
   type __AssertNoInvalidParamMatchingKeys<Invalid extends never> = Invalid
   const __paramMatchingKeyCheck: __AssertNoInvalidParamMatchingKeys<__InvalidParamMatchingKeys> | undefined = undefined
   void __paramMatchingKeyCheck
@@ -313,135 +500,16 @@ type LayoutConfig<Route extends LayoutRoutes = LayoutRoutes> = {
   type __Unused = __Check
 }
 
-// Validate ../../../src/app/siswa/kelas/[id]/page.tsx
-{
-  type __IsExpected<Specific extends AppPageConfig<"/siswa/kelas/[id]">> = Specific
-  const handler = {} as typeof import("../../../src/app/siswa/kelas/[id]/page.js")
-  type __Check = __IsExpected<typeof handler>
-  
-  type __ParamMatchingValue =
-    typeof handler extends { unstable_paramMatching: infer Matcher } ? Matcher :
-    typeof handler extends { unstable_generateParamMatching: (...args: any[]) => infer Matcher } ? Awaited<Matcher> : {}
-  type __InvalidParamMatchingKeys = Exclude<keyof __ParamMatchingValue, keyof ParamMap["/siswa/kelas/[id]"]>
-  type __AssertNoInvalidParamMatchingKeys<Invalid extends never> = Invalid
-  const __paramMatchingKeyCheck: __AssertNoInvalidParamMatchingKeys<__InvalidParamMatchingKeys> | undefined = undefined
-  void __paramMatchingKeyCheck
-  // @ts-ignore
-  type __Unused = __Check
-}
-
-// Validate ../../../src/app/siswa/kelas/page.tsx
-{
-  type __IsExpected<Specific extends AppPageConfig<"/siswa/kelas">> = Specific
-  const handler = {} as typeof import("../../../src/app/siswa/kelas/page.js")
-  type __Check = __IsExpected<typeof handler>
-  
-  type __ParamMatchingValue =
-    typeof handler extends { unstable_paramMatching: infer Matcher } ? Matcher :
-    typeof handler extends { unstable_generateParamMatching: (...args: any[]) => infer Matcher } ? Awaited<Matcher> : {}
-  type __InvalidParamMatchingKeys = Exclude<keyof __ParamMatchingValue, keyof ParamMap["/siswa/kelas"]>
-  type __AssertNoInvalidParamMatchingKeys<Invalid extends never> = Invalid
-  const __paramMatchingKeyCheck: __AssertNoInvalidParamMatchingKeys<__InvalidParamMatchingKeys> | undefined = undefined
-  void __paramMatchingKeyCheck
-  // @ts-ignore
-  type __Unused = __Check
-}
-
-// Validate ../../../src/app/siswa/materi/page.tsx
-{
-  type __IsExpected<Specific extends AppPageConfig<"/siswa/materi">> = Specific
-  const handler = {} as typeof import("../../../src/app/siswa/materi/page.js")
-  type __Check = __IsExpected<typeof handler>
-  
-  type __ParamMatchingValue =
-    typeof handler extends { unstable_paramMatching: infer Matcher } ? Matcher :
-    typeof handler extends { unstable_generateParamMatching: (...args: any[]) => infer Matcher } ? Awaited<Matcher> : {}
-  type __InvalidParamMatchingKeys = Exclude<keyof __ParamMatchingValue, keyof ParamMap["/siswa/materi"]>
-  type __AssertNoInvalidParamMatchingKeys<Invalid extends never> = Invalid
-  const __paramMatchingKeyCheck: __AssertNoInvalidParamMatchingKeys<__InvalidParamMatchingKeys> | undefined = undefined
-  void __paramMatchingKeyCheck
-  // @ts-ignore
-  type __Unused = __Check
-}
-
-// Validate ../../../src/app/siswa/page.tsx
-{
-  type __IsExpected<Specific extends AppPageConfig<"/siswa">> = Specific
-  const handler = {} as typeof import("../../../src/app/siswa/page.js")
-  type __Check = __IsExpected<typeof handler>
-  
-  type __ParamMatchingValue =
-    typeof handler extends { unstable_paramMatching: infer Matcher } ? Matcher :
-    typeof handler extends { unstable_generateParamMatching: (...args: any[]) => infer Matcher } ? Awaited<Matcher> : {}
-  type __InvalidParamMatchingKeys = Exclude<keyof __ParamMatchingValue, keyof ParamMap["/siswa"]>
-  type __AssertNoInvalidParamMatchingKeys<Invalid extends never> = Invalid
-  const __paramMatchingKeyCheck: __AssertNoInvalidParamMatchingKeys<__InvalidParamMatchingKeys> | undefined = undefined
-  void __paramMatchingKeyCheck
-  // @ts-ignore
-  type __Unused = __Check
-}
-
-// Validate ../../../src/app/siswa/tugas/page.tsx
-{
-  type __IsExpected<Specific extends AppPageConfig<"/siswa/tugas">> = Specific
-  const handler = {} as typeof import("../../../src/app/siswa/tugas/page.js")
-  type __Check = __IsExpected<typeof handler>
-  
-  type __ParamMatchingValue =
-    typeof handler extends { unstable_paramMatching: infer Matcher } ? Matcher :
-    typeof handler extends { unstable_generateParamMatching: (...args: any[]) => infer Matcher } ? Awaited<Matcher> : {}
-  type __InvalidParamMatchingKeys = Exclude<keyof __ParamMatchingValue, keyof ParamMap["/siswa/tugas"]>
-  type __AssertNoInvalidParamMatchingKeys<Invalid extends never> = Invalid
-  const __paramMatchingKeyCheck: __AssertNoInvalidParamMatchingKeys<__InvalidParamMatchingKeys> | undefined = undefined
-  void __paramMatchingKeyCheck
-  // @ts-ignore
-  type __Unused = __Check
-}
-
-// Validate ../../../src/app/siswa/ujian/[id]/page.tsx
-{
-  type __IsExpected<Specific extends AppPageConfig<"/siswa/ujian/[id]">> = Specific
-  const handler = {} as typeof import("../../../src/app/siswa/ujian/[id]/page.js")
-  type __Check = __IsExpected<typeof handler>
-  
-  type __ParamMatchingValue =
-    typeof handler extends { unstable_paramMatching: infer Matcher } ? Matcher :
-    typeof handler extends { unstable_generateParamMatching: (...args: any[]) => infer Matcher } ? Awaited<Matcher> : {}
-  type __InvalidParamMatchingKeys = Exclude<keyof __ParamMatchingValue, keyof ParamMap["/siswa/ujian/[id]"]>
-  type __AssertNoInvalidParamMatchingKeys<Invalid extends never> = Invalid
-  const __paramMatchingKeyCheck: __AssertNoInvalidParamMatchingKeys<__InvalidParamMatchingKeys> | undefined = undefined
-  void __paramMatchingKeyCheck
-  // @ts-ignore
-  type __Unused = __Check
-}
-
-// Validate ../../../src/app/siswa/ujian/page.tsx
-{
-  type __IsExpected<Specific extends AppPageConfig<"/siswa/ujian">> = Specific
-  const handler = {} as typeof import("../../../src/app/siswa/ujian/page.js")
-  type __Check = __IsExpected<typeof handler>
-  
-  type __ParamMatchingValue =
-    typeof handler extends { unstable_paramMatching: infer Matcher } ? Matcher :
-    typeof handler extends { unstable_generateParamMatching: (...args: any[]) => infer Matcher } ? Awaited<Matcher> : {}
-  type __InvalidParamMatchingKeys = Exclude<keyof __ParamMatchingValue, keyof ParamMap["/siswa/ujian"]>
-  type __AssertNoInvalidParamMatchingKeys<Invalid extends never> = Invalid
-  const __paramMatchingKeyCheck: __AssertNoInvalidParamMatchingKeys<__InvalidParamMatchingKeys> | undefined = undefined
-  void __paramMatchingKeyCheck
-  // @ts-ignore
-  type __Unused = __Check
-}
 
 
 
 
 
 
-
-// Validate ../../../src/app/admin/layout.tsx
+// Validate ../../../src/app/(workspace)/admin/layout.tsx
 {
   type __IsExpected<Specific extends LayoutConfig<"/admin">> = Specific
-  const handler = {} as typeof import("../../../src/app/admin/layout.js")
+  const handler = {} as typeof import("../../../src/app/(workspace)/admin/layout.js")
   type __Check = __IsExpected<typeof handler>
   
   type __ParamMatchingValue =
@@ -455,16 +523,50 @@ type LayoutConfig<Route extends LayoutRoutes = LayoutRoutes> = {
   type __Unused = __Check
 }
 
-// Validate ../../../src/app/guru/layout.tsx
+// Validate ../../../src/app/(workspace)/guru/layout.tsx
 {
   type __IsExpected<Specific extends LayoutConfig<"/guru">> = Specific
-  const handler = {} as typeof import("../../../src/app/guru/layout.js")
+  const handler = {} as typeof import("../../../src/app/(workspace)/guru/layout.js")
   type __Check = __IsExpected<typeof handler>
   
   type __ParamMatchingValue =
     typeof handler extends { unstable_paramMatching: infer Matcher } ? Matcher :
     typeof handler extends { unstable_generateParamMatching: (...args: any[]) => infer Matcher } ? Awaited<Matcher> : {}
   type __InvalidParamMatchingKeys = Exclude<keyof __ParamMatchingValue, keyof ParamMap["/guru"]>
+  type __AssertNoInvalidParamMatchingKeys<Invalid extends never> = Invalid
+  const __paramMatchingKeyCheck: __AssertNoInvalidParamMatchingKeys<__InvalidParamMatchingKeys> | undefined = undefined
+  void __paramMatchingKeyCheck
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../src/app/(workspace)/layout.tsx
+{
+  type __IsExpected<Specific extends LayoutConfig<"/">> = Specific
+  const handler = {} as typeof import("../../../src/app/(workspace)/layout.js")
+  type __Check = __IsExpected<typeof handler>
+  
+  type __ParamMatchingValue =
+    typeof handler extends { unstable_paramMatching: infer Matcher } ? Matcher :
+    typeof handler extends { unstable_generateParamMatching: (...args: any[]) => infer Matcher } ? Awaited<Matcher> : {}
+  type __InvalidParamMatchingKeys = Exclude<keyof __ParamMatchingValue, keyof ParamMap["/"]>
+  type __AssertNoInvalidParamMatchingKeys<Invalid extends never> = Invalid
+  const __paramMatchingKeyCheck: __AssertNoInvalidParamMatchingKeys<__InvalidParamMatchingKeys> | undefined = undefined
+  void __paramMatchingKeyCheck
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../../src/app/(workspace)/siswa/layout.tsx
+{
+  type __IsExpected<Specific extends LayoutConfig<"/siswa">> = Specific
+  const handler = {} as typeof import("../../../src/app/(workspace)/siswa/layout.js")
+  type __Check = __IsExpected<typeof handler>
+  
+  type __ParamMatchingValue =
+    typeof handler extends { unstable_paramMatching: infer Matcher } ? Matcher :
+    typeof handler extends { unstable_generateParamMatching: (...args: any[]) => infer Matcher } ? Awaited<Matcher> : {}
+  type __InvalidParamMatchingKeys = Exclude<keyof __ParamMatchingValue, keyof ParamMap["/siswa"]>
   type __AssertNoInvalidParamMatchingKeys<Invalid extends never> = Invalid
   const __paramMatchingKeyCheck: __AssertNoInvalidParamMatchingKeys<__InvalidParamMatchingKeys> | undefined = undefined
   void __paramMatchingKeyCheck
@@ -482,23 +584,6 @@ type LayoutConfig<Route extends LayoutRoutes = LayoutRoutes> = {
     typeof handler extends { unstable_paramMatching: infer Matcher } ? Matcher :
     typeof handler extends { unstable_generateParamMatching: (...args: any[]) => infer Matcher } ? Awaited<Matcher> : {}
   type __InvalidParamMatchingKeys = Exclude<keyof __ParamMatchingValue, keyof ParamMap["/"]>
-  type __AssertNoInvalidParamMatchingKeys<Invalid extends never> = Invalid
-  const __paramMatchingKeyCheck: __AssertNoInvalidParamMatchingKeys<__InvalidParamMatchingKeys> | undefined = undefined
-  void __paramMatchingKeyCheck
-  // @ts-ignore
-  type __Unused = __Check
-}
-
-// Validate ../../../src/app/siswa/layout.tsx
-{
-  type __IsExpected<Specific extends LayoutConfig<"/siswa">> = Specific
-  const handler = {} as typeof import("../../../src/app/siswa/layout.js")
-  type __Check = __IsExpected<typeof handler>
-  
-  type __ParamMatchingValue =
-    typeof handler extends { unstable_paramMatching: infer Matcher } ? Matcher :
-    typeof handler extends { unstable_generateParamMatching: (...args: any[]) => infer Matcher } ? Awaited<Matcher> : {}
-  type __InvalidParamMatchingKeys = Exclude<keyof __ParamMatchingValue, keyof ParamMap["/siswa"]>
   type __AssertNoInvalidParamMatchingKeys<Invalid extends never> = Invalid
   const __paramMatchingKeyCheck: __AssertNoInvalidParamMatchingKeys<__InvalidParamMatchingKeys> | undefined = undefined
   void __paramMatchingKeyCheck

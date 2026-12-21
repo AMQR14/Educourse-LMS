@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\HasilUjian;
 use App\Models\Kelas;
+use App\Models\LoginLog;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -13,8 +15,8 @@ class UserController extends Controller
     public function index(Request $request): JsonResponse
     {
         $request->validate([
-            'role'     => ['nullable', Rule::in(['admin', 'guru', 'siswa'])],
-            'search'   => ['nullable', 'string', 'max:100'],
+            'role' => ['nullable', Rule::in(['admin', 'guru', 'siswa'])],
+            'search' => ['nullable', 'string', 'max:100'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
 
@@ -37,12 +39,12 @@ class UserController extends Controller
 
         return response()->json([
             'message' => 'Berhasil mengambil data user.',
-            'data'    => $users->items(),
-            'meta'    => [
+            'data' => $users->items(),
+            'meta' => [
                 'current_page' => $users->currentPage(),
-                'last_page'    => $users->lastPage(),
-                'per_page'     => $users->perPage(),
-                'total'        => $users->total(),
+                'last_page' => $users->lastPage(),
+                'per_page' => $users->perPage(),
+                'total' => $users->total(),
             ],
         ]);
     }
@@ -50,36 +52,67 @@ class UserController extends Controller
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'nama'     => ['required', 'string', 'max:255'],
-            'email'    => ['required', 'email', 'max:255', 'unique:users,email'],
+            'nama' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8'],
-            'role'     => ['required', Rule::in(['admin', 'guru', 'siswa'])],
-            'nis'      => ['nullable', 'string', 'max:255', 'unique:users,nis'],
-            'nik'      => ['nullable', 'string', 'max:255', 'unique:users,nik'],
+            'role' => ['required', Rule::in(['admin', 'guru', 'siswa'])],
+            'nis' => ['nullable', 'string', 'max:255', 'unique:users,nis'],
+            'nik' => ['nullable', 'string', 'max:255', 'unique:users,nik'],
         ]);
 
         $user = User::create($data);
 
         return response()->json([
             'message' => 'User berhasil dibuat.',
-            'data'    => $user,
+            'data' => $user,
         ], 201);
     }
 
     public function show(User $user): JsonResponse
     {
-        return response()->json(['data' => $user]);
+        $userData = $user->only(['id', 'nama', 'email', 'role', 'nis', 'nik', 'created_at']);
+        $userData['last_login_at'] = LoginLog::query()
+            ->where('user_id', $user->id)
+            ->latest('logged_in_at')
+            ->value('logged_in_at');
+
+        if ($user->role === 'siswa') {
+            $userData['classes'] = $user->kelas()
+                ->wherePivot('role', 'siswa')
+                ->with('guru:id,nama,email')
+                ->withCount('tugas')
+                ->get(['kelas.id', 'kelas.nama', 'kelas.kode', 'kelas.guru_id']);
+            $userData['submissions'] = $user->pengumpulan()
+                ->with('tugas:id,kelas_id,judul', 'tugas.kelas:id,nama')
+                ->latest('submitted_at')
+                ->get(['id', 'user_id', 'tugas_id', 'nilai', 'submitted_at', 'terlambat']);
+            $userData['exam_attempts'] = HasilUjian::query()
+                ->where('user_id', $user->id)
+                ->with('ujian:id,kelas_id,judul', 'ujian.kelas:id,nama')
+                ->latest('mulai_at')
+                ->get(['id', 'ujian_id', 'mulai_at', 'selesai_at', 'skor', 'skor_maks', 'status']);
+        } elseif ($user->role === 'guru') {
+            $userData['classes'] = $user->kelasDiampu()
+                ->withCount(['anggota as siswa_count' => fn ($members) => $members->where('users.role', 'siswa'), 'tugas', 'ujians', 'uploads'])
+                ->get(['id', 'nama', 'kode', 'deskripsi', 'created_at']);
+        } else {
+            $userData['classes'] = [];
+            $userData['submissions'] = [];
+            $userData['exam_attempts'] = [];
+        }
+
+        return response()->json(['data' => $userData]);
     }
 
     public function update(Request $request, User $user): JsonResponse
     {
         $data = $request->validate([
-            'nama'     => ['sometimes', 'required', 'string', 'max:255'],
-            'email'    => ['sometimes', 'required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'nama' => ['sometimes', 'required', 'string', 'max:255'],
+            'email' => ['sometimes', 'required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'password' => ['nullable', 'string', 'min:8'],
-            'role'     => ['sometimes', 'required', Rule::in(['admin', 'guru', 'siswa'])],
-            'nis'      => ['nullable', 'string', 'max:255', Rule::unique('users', 'nis')->ignore($user->id)],
-            'nik'      => ['nullable', 'string', 'max:255', Rule::unique('users', 'nik')->ignore($user->id)],
+            'role' => ['sometimes', 'required', Rule::in(['admin', 'guru', 'siswa'])],
+            'nis' => ['nullable', 'string', 'max:255', Rule::unique('users', 'nis')->ignore($user->id)],
+            'nik' => ['nullable', 'string', 'max:255', Rule::unique('users', 'nik')->ignore($user->id)],
         ]);
 
         if (empty($data['password'])) {
@@ -94,7 +127,7 @@ class UserController extends Controller
 
         return response()->json([
             'message' => 'User berhasil diperbarui.',
-            'data'    => $user->fresh(),
+            'data' => $user->fresh(),
         ]);
     }
 

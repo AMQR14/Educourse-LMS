@@ -234,7 +234,7 @@ export default function HomePage() {
         </section>
 
         <div className="mt-12 sm:mt-16">
-          <Footer />
+          <Footer className="rounded-2xl" />
         </div>
       </div>
     </main>

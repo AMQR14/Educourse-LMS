@@ -29,11 +29,28 @@ class UjianController extends Controller
         $query = Ujian::where('kelas_id', $kelas->id)->latest();
         if ($isSiswa) {
             $query->where('is_published', true);
+            $query->with(['hasil' => fn ($results) => $results
+                ->where('user_id', $user->id)
+                ->select('id', 'ujian_id', 'user_id', 'status', 'mulai_at', 'selesai_at', 'skor', 'skor_maks')]);
+        }
+
+        $ujian = $query->get();
+        if ($isSiswa) {
+            $ujian->each(function (Ujian $exam): void {
+                $result = $exam->hasil->first();
+                $resultHidden = $result
+                    && $result->status !== 'berlangsung'
+                    && ! $exam->tampilkan_hasil;
+
+                $exam->setAttribute('hasil_saya', $resultHidden ? null : $result);
+                $exam->setAttribute('hasil_disembunyikan', (bool) $resultHidden);
+                $exam->unsetRelation('hasil');
+            });
         }
 
         return response()->json([
             'message' => 'Berhasil mengambil daftar ujian.',
-            'data' => $query->get(),
+            'data' => $ujian,
         ]);
     }
 

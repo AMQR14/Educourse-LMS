@@ -7,6 +7,8 @@ import Card from '@/components/ui/Card'
 import Input from '@/components/ui/Input'
 import { apiRequest } from '@/lib/api'
 import { formatDate } from '@/lib/lms'
+import { CardGridSkeleton } from '@/components/ui/Skeleton'
+import SelectField from '@/components/ui/SelectField'
 
 type LoginLog = { id: number; user_id: number | null; nama: string; email: string; role: string; logged_in_at: string }
 type LoginLogsPage = {
@@ -63,15 +65,13 @@ export default function AdminLoginLogs() {
         <Input id="login-log-search" label="Cari nama atau email" onChange={(event) => setSearch(event.target.value)} placeholder="Nama atau email" value={search} />
         <div>
           <label className="mb-1.5 block text-sm font-medium text-slate-800" htmlFor="login-log-role">Role</label>
-          <select className="block min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm" id="login-log-role" onChange={(event) => { setRole(event.target.value); setPage(1) }} value={role}>
-            <option value="">Semua role</option><option value="admin">Admin</option><option value="guru">Guru</option><option value="siswa">Siswa</option>
-          </select>
+          <SelectField id="login-log-role" onChange={(value) => { setRole(value); setPage(1) }} options={[{ value: '', label: 'Semua role' }, { value: 'admin', label: 'Admin' }, { value: 'guru', label: 'Guru' }, { value: 'siswa', label: 'Siswa' }]} value={role} />
         </div>
         <div className="flex items-end"><Button type="submit"><Search aria-hidden="true" className="size-4" />Cari</Button></div>
       </form>
 
       {error && <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800"><p role="alert">{error}</p><Button onClick={() => void load()} size="small" variant="secondary">Coba lagi</Button></div>}
-      {loading ? <p aria-live="polite" className="py-8 text-center text-sm text-slate-500">Memuat riwayat login…</p> : logs.length === 0 ? (
+      {loading ? <CardGridSkeleton compact count={4} label="Memuat riwayat login" cardClassName="rounded-lg border border-slate-200 bg-white p-4 shadow-sm" className="grid gap-3 sm:grid-cols-2" /> : logs.length === 0 ? (
         <div className="rounded-lg border border-dashed border-slate-300 px-5 py-10 text-center">
           <UserRound aria-hidden="true" className="mx-auto size-8 text-slate-400" />
           <p className="mt-3 font-medium text-slate-700">{error ? 'Riwayat belum dapat ditampilkan' : 'Belum ada riwayat login'}</p>

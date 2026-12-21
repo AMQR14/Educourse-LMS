@@ -1,10 +1,10 @@
 # Struktur Project Frontend MYLMS
 
-Inventaris ini mencatat file sumber frontend, konfigurasi, dokumentasi, serta starter Vite yang masih dipertahankan. Folder `node_modules/` berisi dependency npm dan tidak didaftarkan satu per satu.
+Inventaris ini mencatat file sumber frontend, konfigurasi, dan dokumentasi. Folder `node_modules/` berisi dependency npm dan tidak didaftarkan satu per satu.
 
 | File/Folder | Fungsi | Keterangan |
 |---|---|---|
-| `src/` | Kode sumber frontend | Menampung aplikasi Next.js dan starter Vite sementara. |
+| `src/` | Kode sumber frontend | Menampung aplikasi Next.js. |
 | `src/app/` | Routing App Router | Folder route utama Next.js. |
 | `src/app/layout.tsx` | Kerangka bersama halaman | Menetapkan bahasa dokumen, metadata, dan memuat CSS global. |
 | `src/app/page.tsx` | Halaman route `/` | Welcome MYLMS dengan satu tombol Masuk menuju `/login`; tidak memuat preview dashboard atau tautan pendaftaran. |
@@ -40,27 +40,20 @@ Inventaris ini mencatat file sumber frontend, konfigurasi, dokumentasi, serta st
 | `src/app/siswa/ujian/` | Segmen route Ujian Siswa | Bagian dari URL `/siswa/ujian`. |
 | `src/app/siswa/ujian/page.tsx` | Halaman Ujian Siswa | Daftar ujian, jadwal, dan durasi dengan empty state; belum terhubung API. |
 | Admin dan Ujian | Batas route role | Tidak ada `src/app/admin/ujian/` dan Sidebar Admin tidak menampilkan menu Ujian. |
-| `src/main.jsx` | Titik masuk React Vite | Dipertahankan untuk jalur migrasi sementara. |
-| `src/App.jsx` | Demo bawaan Vite | Dipertahankan; bukan halaman Next.js. |
-| `src/App.css` | Style demo Vite | Dipertahankan bersama file starter. |
-| `src/index.css` | Style global demo Vite | Dipertahankan bersama file starter. |
-| `src/assets/` | Aset demo Vite | Berisi gambar hero dan logo React/Vite. |
 | `public/` | Aset publik | Berisi favicon dan ikon SVG starter. |
 | `docs/` | Dokumentasi project | Modul pembelajaran, inventaris file, dan log command. |
 | `docs/MODUL-PEMBELAJARAN.md` | Modul pembelajaran | Materi dan riwayat FASE 1–10, termasuk revisi aturan akun publik. |
 | `docs/STRUKTUR-PROJECT.md` | Inventaris project | Daftar file/folder dan penjelasannya. |
 | `docs/COMMAND-LOG.md` | Log terminal | Mencatat command yang benar-benar dijalankan, termasuk audit dan pengujian FASE 9. |
-| `package.json` | Manifest npm | Dependency dan script Next.js serta script Vite sementara. |
+| `package.json` | Manifest npm | Dependency dan script Next.js. |
 | `package-lock.json` | Kunci dependency npm | Menjaga hasil instalasi dependency konsisten. |
 | `next.config.ts` | Konfigurasi Next.js | Konfigurasi minimal dengan tipe resmi Next.js. |
 | `postcss.config.mjs` | Konfigurasi PostCSS | Memuat plugin `@tailwindcss/postcss`. |
 | `tsconfig.json` | Konfigurasi TypeScript | Pemeriksaan ketat, plugin Next.js, dan alias `@/*`. |
 | `next-env.d.ts` | Referensi tipe Next.js | Dibuat otomatis saat Next.js menyiapkan TypeScript; jangan diedit manual. |
-| `eslint.config.js` | Konfigurasi ESLint | Mengabaikan hasil build Next.js/Vite dan dependency; aturan sumber JS/JSX asal starter tetap berlaku. |
-| `vite.config.js` | Konfigurasi Vite | Dipertahankan selama migrasi. |
-| `index.html` | Dokumen masuk Vite | Dipertahankan untuk jalur Vite sementara. |
-| `README.md` | Petunjuk frontend | Menjelaskan cara menjalankan Next.js, jalur Vite sementara, dan dokumentasi belajar. |
-| `.gitignore` | Pengecualian Git | Mencakup hasil build Next.js/Vite dan dependency; file tipe Next.js tetap dapat disertakan di Git. |
+| `eslint.config.js` | Konfigurasi ESLint | Mengabaikan hasil build Next.js dan dependency. |
+| `README.md` | Petunjuk frontend | Menjelaskan cara menjalankan Next.js dan dokumentasi belajar. |
+| `.gitignore` | Pengecualian Git | Mencakup hasil build Next.js dan dependency; file tipe Next.js tetap dapat disertakan di Git. |
 | `AGENTS.md` | Petunjuk untuk agen coding | Dibuat otomatis oleh Next.js saat server dev dijalankan; bukan file fitur aplikasi. |
 | `node_modules/` | Dependency terpasang | Dibuat/dikelola npm; isinya tidak ditulis tangan. |
 | `node_modules/.bin/` | Shortcut executable npm | Dibuat otomatis oleh npm untuk tool dependency. |
@@ -155,6 +148,16 @@ Alur attempt, timer, hasil, ranking dan grading tetap memakai kontrak API yang t
 
 | `src/app/guru/ujian/[id]/soal/page.tsx` | Route `/guru/ujian/{id}/soal` | Halaman khusus Guru untuk pengelolaan soal, memakai layout dan proteksi role Guru. |
 | `src/components/exams/TeacherExamQuestions.tsx` | Pengelolaan soal ujian Guru | Daftar dan form inline soal, aksi simpan draft atau publikasikan/mulai ujian. |
+| `src/components/exams/ImportQuestionsExcel.tsx` | Import soal pada halaman pengelolaan soal Guru | Upload/drag-and-drop XLSX, preview yang dapat diedit, validasi, penghapusan item, template unduhan, dan kirim serial memakai endpoint soal yang tersedia. |
+| `src/lib/question-text-xlsx.ts` | Parser import Excel | Membaca tabel berbasis header pada sheet Data Soal dan tetap mendukung format teks lama pada sheet Soal. |
+| `public/Template_Import_Soal_Ujian_MYLMS.xlsx` | Template import utama | Template tabel baru dengan sheet Petunjuk dan Data Soal, diunduh dari panel Guru. |
+| `public/Template_Import_Soal_MYLMS_Format_Teks.xlsx` | Template format lama | Tetap tersedia dan dapat diimpor untuk kompatibilitas. |
+| `docs/IMPORT-EXCEL-FORMAT-TEKS.md` | Dokumentasi import Excel | Format kolom A, aturan parser/validasi, API yang digunakan, dan usulan endpoint bulk backend. |
+| `tests/import-question-xlsx.test.mjs` | Uji parser import Excel | Node test untuk template baru/lama, header acak, workbook ZIP/XML, validasi, payload API, dan batas 100 soal; tidak menambah dependency. |
+
+### Import soal Excel format teks
+
+Route `/guru/ujian/{id}/soal` menyediakan panel import template tabel Data Soal dan format teks lama untuk ujian draft. Parser memetakan header secara nama; endpoint yang tersedia menerima satu soal sehingga pengiriman bertahap dipertahankan. Detail format dan kontrak ada di `docs/IMPORT-EXCEL-FORMAT-TEKS.md`.
 | `src/components/exams/ExamWorkspace.tsx` | Daftar dan workspace ujian | Membuat draft dengan tombol lanjut kelola soal; baris draft memiliki aksi mulai ujian. |
 
 | `src/app/siswa/ujian/[id]/page.tsx` | Route `/siswa/ujian/{id}` | Halaman detail, mulai/lanjut, pengerjaan, dan hasil ujian Siswa dengan layout role Siswa. |

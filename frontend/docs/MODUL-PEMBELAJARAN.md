@@ -49,7 +49,7 @@ npm.cmd run build
 `npm.cmd` dipakai karena PowerShell membatasi pemanggilan wrapper `npm.ps1` di komputer ini. `install` memperbarui `package.json`, lockfile, dan `node_modules`; `run dev` menjalankan server lokal; `run build` memeriksa dan membangun versi produksi. Instalasi dependency menggunakan jaringan dan hanya dijalankan setelah persetujuan FASE 1.
 
 ### Kode program
-Script project ada di `package.json`. `dev` dan `build` kini menjalankan Next.js. Script dengan awalan `vite:` masih tersedia selama migrasi agar starter lama bisa diperiksa.
+Script project ada di `package.json`; `dev`, `build`, dan `start` menjalankan Next.js.
 
 ### File dan folder
 - `package.json`: dependency dan script.
@@ -99,10 +99,10 @@ Halaman `/` tampil dengan judul MYLMS dan TypeScript memeriksa tipe saat build.
 
 ### Tujuan pembelajaran
 - Menemukan file routing, style, konfigurasi, dan dokumentasi.
-- Memahami alasan file Vite masih ada.
+- Menemukan konfigurasi Next.js dan sumber halaman.
 
 ### Penjelasan materi
-Folder `src/app` adalah sumber halaman Next.js. `src/app/globals.css` memuat Tailwind dan style dasar. Folder `docs` berisi materi dan catatan project. File Vite lama belum dihapus; perintah utama telah diarahkan ke Next.js, sedangkan script `vite:*` disimpan sementara untuk menyediakan jalur pemeriksaan lama.
+Folder `src/app` adalah sumber halaman Next.js. `src/app/globals.css` memuat Tailwind dan style dasar. Folder `docs` berisi materi dan catatan project. Vite, entry point starter, dan script migrasinya sudah dihapus; Next.js menjadi satu-satunya tool frontend.
 
 ### Command
 ```powershell
@@ -891,3 +891,10 @@ Ujian yang sudah disimpan dengan alur frontend lama tidak otomatis berubah karen
 Aksi buat, detail, dan edit ujian Guru kini membuka halaman App Router: `/guru/ujian/baru`, `/guru/ujian/{id}`, dan `/guru/ujian/{id}/edit`. Halaman detail memuat informasi ujian, ringkasan/statistik, peringkat, jawaban peserta dan penilaian esai dari endpoint yang sama. Pengelolaan soal tetap di `/guru/ujian/{id}/soal`.
 
 Daftar ujian Siswa meminta `/api/ujian/{id}/hasil-saya` untuk tiap ujian yang diberikan API. Response berisi hasil/attempt berarti **Sudah dikerja** (hijau); response `null` berarti **Belum dikerja** (merah). Respons 403, sesuai perilaku hasil tersembunyi untuk ujian selesai, ditandai sebagai sudah dikerjakan tanpa membuka nilai. Kegagalan lain menghasilkan status netral “Status tidak tersedia” agar UI tidak menebak.
+# Import soal Excel
+
+Pada route Guru `/guru/ujian/{id}/soal`, tombol **Import Soal Excel** mengunduh template terbaru `public/Template_Import_Soal_Ujian_MYLMS.xlsx` dan menerima workbook tabel dengan sheet `Data Soal`. Kolom dibaca berdasarkan header sehingga urutannya dapat berubah; sheet `Petunjuk` diabaikan. Format teks lama pada sheet `Soal` tetap didukung. Preview menunjukkan nomor baris Excel, jumlah soal valid/tidak valid, jenis, pertanyaan, opsi, kunci, dan poin. Guru dapat mengedit atau menghapus soal sebelum menyimpan. File maksimal 10 MB dan 100 soal, tanpa dependency tambahan.
+
+PG memakai nilai jenis `PG`, opsi A–D wajib dan E opsional; essay memakai `ESSAY` dan tidak boleh memiliki opsi/kunci. Poin mengikuti API: integer 1–1000. API hanya menyediakan `POST /api/ujian/{ujianId}/soal` satu soal per request. Frontend mengirim serial, memverifikasi ID respons, berhenti jika request gagal, tidak memasukkan kembali soal yang sudah terkonfirmasi berhasil ke antrean berikutnya, dan memuat ulang detail dari API. Jika koneksi terputus, hasil request dapat belum pasti; periksa ujian di server sebelum mengirim ulang. Kontrak lengkap dan contoh ada di `docs/IMPORT-EXCEL-FORMAT-TEKS.md`.
+
+Route sisa Pages Router dari starter lama sudah dihapus. Semua halaman aktif sekarang didefinisikan di `src/app/` memakai App Router.

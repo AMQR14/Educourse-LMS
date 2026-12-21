@@ -8,7 +8,9 @@ import type { ApiItem, ApiList, HasilUjian, Kelas, OpsiSoal, SoalUjian, Ujian } 
 import { formatExamDate, parseLocalDateTime } from '@/lib/lms'
 import Button from '@/components/ui/Button'
 import Card from '@/components/ui/Card'
+import { CardGridSkeleton } from '@/components/ui/Skeleton'
 import { useConfirm } from '@/components/ui/ConfirmDialogProvider'
+import { BackButton } from '@/components/ui/BackLink'
 
 type AttemptState = { hasil_id: number; mulai_at: string; batas_waktu: string | null }
 type AnswerValue = { opsi_soal_id: string; jawaban_essay: string }
@@ -174,12 +176,12 @@ export default function StudentExamPage({ examId }: Props) {
     finally { setWorking(false) }
   }
 
-  if (loading) return <div className="mx-auto max-w-5xl"><Card title="Memuat ujian"><p className="text-sm text-slate-500">Memuat informasi ujian…</p></Card></div>
+  if (loading) return <div className="mx-auto max-w-5xl"><CardGridSkeleton count={2} label="Memuat ujian" className="grid gap-4 md:grid-cols-2" /></div>
   if (error && !exam) return <div className="mx-auto max-w-5xl space-y-4"><p className="rounded-lg bg-red-50 p-4 text-sm text-red-800" role="alert">{error}</p><Button onClick={() => void load()} variant="secondary">Coba lagi</Button></div>
   if (!exam) return null
 
   return <div className="mx-auto max-w-6xl space-y-5">
-    <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-sm text-slate-500">{className}</p><h1 className="mt-1 text-2xl font-semibold text-slate-900">{exam.judul}</h1></div><Button onClick={() => router.push('/siswa/ujian')} variant="secondary">Kembali ke daftar ujian</Button></div>
+    <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-sm text-slate-500">{className}</p><h1 className="mt-1 text-2xl font-semibold text-slate-900">{exam.judul}</h1></div><BackButton onClick={() => router.push('/siswa/ujian')}>Kembali ke daftar ujian</BackButton></div>
     {error && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">{error}</p>}
     {notice && <p className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800" role="status">{notice}</p>}
     {!attempt && !result && !resultHidden && <Card title="Ringkasan ujian" description={exam.text || 'Tidak ada deskripsi tambahan.'}>

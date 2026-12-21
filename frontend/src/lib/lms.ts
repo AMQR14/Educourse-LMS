@@ -5,6 +5,11 @@ export type Kelas = {
   kode: string
   deskripsi: string | null
   guru?: { id: number; nama: string } | null
+  siswa_count?: number
+  materials_count?: number
+  tasks_count?: number
+  exams_count?: number
+  pending_submission_count?: number
   created_at?: string
   updated_at?: string
 }
@@ -30,7 +35,7 @@ export type UploadMateri = {
   kelas_id: number
   judul: string
   text: string | null
-  file: string
+  file: string | null
   mime_type: string | null
   ukuran: number | null
   pengunggah?: { id: number; nama: string }
@@ -51,6 +56,8 @@ export type Tugas = {
   updated_at: string
   kelas?: Pick<Kelas, 'id' | 'nama' | 'guru_id'>
   pengumpulan?: Pengumpulan[]
+  pengumpulan_count?: number
+  pending_submission_count?: number
 }
 
 export type Pengumpulan = {
@@ -101,6 +108,8 @@ export type Ujian = {
   created_at: string
   updated_at: string
   soal?: SoalUjian[]
+  hasil_saya?: Pick<HasilUjian, 'id' | 'ujian_id' | 'user_id' | 'mulai_at' | 'selesai_at' | 'skor' | 'skor_maks' | 'status'> | null
+  hasil_disembunyikan?: boolean
 }
 
 export type JawabanUjian = {

@@ -1,15 +1,11 @@
-"use client";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
-import path from "node:path";
+import logo from "@/assets/logo-educourse.webp";
 
 export default function Footer({ className = "" }: { className?: string }) {
-  let pathname = usePathname();
-
   return (
     <footer
-      className={`relative isolate flex min-h-24 flex-col justify-center gap-3 overflow-hidden ${pathname === "/" ? "rounded-2xl" : ""}  bg-blue-900 px-6 py-5 text-sm text-white sm:flex-row sm:items-center sm:justify-between sm:px-8 ${className}`}
+      className={`relative isolate flex min-h-24 flex-col justify-center gap-3 overflow-hidden bg-blue-900 px-6 py-5 text-sm text-white sm:flex-row sm:items-center sm:justify-between sm:px-8 ${className}`}
     >
       <div
         aria-hidden="true"
@@ -27,9 +23,7 @@ export default function Footer({ className = "" }: { className?: string }) {
         <Image
           alt="EduCourse"
           className="h-10 w-36 object-contain"
-          height={180}
-          src="/logo-educourse.png"
-          width={600}
+          src={logo}
         />
       </Link>
       <p className="text-white/80">

@@ -200,3 +200,31 @@ Catatan ini mencakup command audit FASE 0, persiapan FASE 1, komponen UI FASE 2,
 | 190 | Tambah route `guru/ujian/baru`, `guru/ujian/[id]`, dan `guru/ujian/[id]/edit` dengan form/detail halaman penuh; arahkan aksi daftar pada `ExamWorkspace.tsx`. | Memindahkan buat, detail, dan edit ujian dari popup ke page; detail mempertahankan hasil, statistik/ranking, jawaban dan penilaian esai. | Request memakai endpoint ujian, hasil dan grade yang tersedia. |
 | 191 | Tambah status daftar Siswa dari `GET /api/ujian/{id}/hasil-saya` pada `ExamWorkspace.tsx`. | Menandai `null` merah sebagai Belum dikerja, hasil atau 403 tersembunyi hijau sebagai Sudah dikerja; error lain netral. | Tidak menampilkan nilai tambahan atau mengubah visibilitas hasil. |
 | 192 | `npm.cmd run lint`; `npx.cmd tsc --noEmit --incremental false`; `npm.cmd run build` pada `distDir` sementara `.next-exam-pages-status-check`; `git diff --check`. | Verifikasi source dan route page baru. | Lint, TypeScript, dan build sukses; route baru Guru tercantum. Direktori output sementara dibersihkan dan konfigurasi dipulihkan. Uji akun/API runtime tidak dilakukan. |
+
+## Import soal Excel format teks
+
+| Command | Tujuan | Hasil |
+|---|---|---|
+| `rg --files` dan pembacaan `backend/API_REFERENCE.md` | Audit kontrak ujian, halaman Guru, dependency XLSX, dan template | Endpoint hanya menyimpan satu soal (`POST /api/ujian/{ujianId}/soal`); tidak ada library XLSX terpasang dan template referensi tidak ada di repository. |
+| `npm.cmd run lint` | Verifikasi lint setelah implementasi | Lulus. |
+| `npm.cmd run build` | Verifikasi build frontend | Kompilasi dan TypeScript lulus, tetapi prerender gagal pada route starter `/AssignmentsPage` karena `tasks` undefined (`src/pages/AssignmentsPage.jsx:41`), di luar perubahan ini. Build juga mengubah file generated `.next/dev/types` dan `next-env.d.ts`; keduanya dipulihkan. |
+
+### Verifikasi lanjutan import Excel dan prerender
+
+| Command | Hasil |
+|---|---|
+| `node.exe --experimental-strip-types --test tests/import-question-xlsx.test.mjs` | 7 pengujian lulus: template proyek dibaca hanya dari sheet Soal; A–D pada template; A–E dan campuran; request API MCQ/essay; nomor tak berurutan/baris kosong/pertanyaan multi-baris; teks `<h1>`, `<p>`, `<div>` aman; format/soal tidak lengkap ditandai; file kosong/rusak ditolak; 100 soal diterima dan 101 ditolak. Workbook ZIP/XML tambahan diuji dengan DOMParser shim kecil di test karena Node tidak menyediakan DOMParser. |
+| Audit `UjianController::storeQuestion` dan `backend/API_REFERENCE.md` | Request MCQ/essay, aturan bobot integer 1–1000, tepat satu opsi benar, opsi 2–5, response `201 data` diperiksa. Tidak ada kredensial untuk uji request ke server; tidak ada mock API yang digunakan. |
+| `npm.cmd run lint` | Lulus. |
+| `npx.cmd tsc --noEmit --incremental false` | Lulus. |
+| `npm.cmd run build` | Lulus; semua route App Router dan Pages Router ter-prerender. `/AssignmentsPage` semula gagal karena Pages Router menjalankan komponen Vite tanpa props; props daftar/aksi kini memiliki empty defaults. Halaman reusable lain di `src/pages/` juga diberi default yang setara agar build tidak berhenti pada route berikutnya. Props dari aplikasi Vite tetap dipakai ketika diberikan. |
+
+### Pembaruan template Import Soal Excel (tabel)
+
+| Perintah | Hasil |
+|---|---|
+| Inspeksi arsip workbook lampiran dengan Python `zipfile` + XML ElementTree | Dikonfirmasi sheet `Petunjuk` dan `Data Soal`; header `Nomor`, `Jenis`, `Pertanyaan`, `Pilihan A`–`D`, `Pilihan E (Opsional)`, `Kunci Jawaban`, `Poin`; contoh baris PG dan ESSAY. File disalin ke `public/Template_Import_Soal_Ujian_MYLMS.xlsx`. |
+| Baca ulang `backend/API_REFERENCE.md` dan `UjianController::storeQuestion` | Request/response API diverifikasi ulang; tidak ada bulk endpoint. Bobot `integer` 1–1000, opsi PG 2–5 dan tepat satu benar, response 201 mengembalikan data soal+opsi. |
+| `node.exe --experimental-strip-types --test tests/import-question-xlsx.test.mjs` | 13 pengujian lulus: template tabel baru dan teks lama, Petunjuk diabaikan, header berbasis nama dengan urutan berbeda, PG/essay/campuran, A–E, baris kosong, HTML/teks panjang, nomor/baris Excel dan validasi, payload request, file kosong/rusak/sheet salah, serta batas 100 soal. |
+| Uji POST/GET ke API lokal | Tidak dilakukan: tidak tersedia sesi/token autentikasi. Tidak ada mock API; alur memverifikasi ID respons create dan memuat ulang detail ujian dengan GET yang tersedia. |
+| Lint, TypeScript, build | Hasil akhir dicatat setelah dijalankan ulang pada source final. |

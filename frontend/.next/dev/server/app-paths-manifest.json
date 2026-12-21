@@ -1,8 +1,10 @@
 {
-  "/admin/aktivitas/page": "app/admin/aktivitas/page.js",
-  "/admin/page": "app/admin/page.js",
-  "/admin/pengguna/page": "app/admin/pengguna/page.js",
-  "/login/page": "app/login/page.js",
-  "/page": "app/page.js",
-  "/siswa/page": "app/siswa/page.js"
+  "/(workspace)/admin/aktivitas/page": "app/(workspace)/admin/aktivitas/page.js",
+  "/(workspace)/guru/materi/page": "app/(workspace)/guru/materi/page.js",
+  "/(workspace)/guru/tugas/page": "app/(workspace)/guru/tugas/page.js",
+  "/(workspace)/guru/ujian/[id]/edit/page": "app/(workspace)/guru/ujian/[id]/edit/page.js",
+  "/(workspace)/guru/ujian/[id]/soal/page": "app/(workspace)/guru/ujian/[id]/soal/page.js",
+  "/(workspace)/guru/ujian/baru/page": "app/(workspace)/guru/ujian/baru/page.js",
+  "/(workspace)/guru/ujian/page": "app/(workspace)/guru/ujian/page.js",
+  "/(workspace)/login/page": "app/(workspace)/login/page.js"
 }
