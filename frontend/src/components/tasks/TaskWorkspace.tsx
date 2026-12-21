@@ -143,7 +143,7 @@ export default function TaskWorkspace({ role }: { role: "guru" | "siswa" }) {
   function openCreate() {
     setEditing(null);
     setForm(emptyForm);
-    setClassId("");
+    setClassId(classes[0]?.id.toString() ?? "");
     setAttachment(null);
     setError(null);
     setIsFormOpen(true);
@@ -557,28 +557,6 @@ export default function TaskWorkspace({ role }: { role: "guru" | "siswa" }) {
         title={editing ? "Edit tugas" : "Buat tugas"}
       >
         <form className="space-y-4" id="task-form" onSubmit={saveTask}>
-          {!editing && (
-            <label
-              className="block text-sm font-medium text-slate-800"
-              htmlFor="task-form-class"
-            >
-              Kelas
-              <SelectField
-                className="mt-1"
-                id="task-form-class"
-                onChange={setClassId}
-                options={[
-                  { value: "", label: "Pilih kelas" },
-                  ...classes.map((kelas) => ({
-                    value: String(kelas.id),
-                    label: kelas.nama,
-                  })),
-                ]}
-                required
-                value={classId}
-              />
-            </label>
-          )}
           <Input
             id="task-title"
             label="Judul"

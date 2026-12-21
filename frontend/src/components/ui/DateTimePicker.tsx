@@ -40,16 +40,11 @@ export default function DateTimePicker({ id, label, value, onChange, type = 'dat
   
     const updatePosition = () => {
       const origin = probe.getBoundingClientRect()
-      const container =
-        rootRef.current?.closest('section') ??
-        rootRef.current?.closest('form') ??
-        document.documentElement
-      const rect = container.getBoundingClientRect()
       const width = Math.min(352, window.innerWidth - 24)
       setPopoverStyle({
         position: 'fixed',
-        left: rect.left + rect.width / 2 - origin.left,
-        top: rect.top + rect.height / 2 - origin.top,
+        left: window.innerWidth / 2 - origin.left,
+        top: window.innerHeight / 2 - origin.top,
         transform: 'translate(-50%, -50%)',
         width,
         maxHeight: 'calc(100dvh - 2rem)',
@@ -67,6 +62,15 @@ export default function DateTimePicker({ id, label, value, onChange, type = 'dat
       probe.remove()
     }
   }, [open, portalTarget])
+
+  useEffect(() => {
+    if (!open) return
+    const scrollArea = rootRef.current?.closest('dialog')?.querySelector<HTMLElement>('.overflow-y-auto')
+    if (!scrollArea) return
+    const previousOverflow = scrollArea.style.overflowY
+    scrollArea.style.overflowY = 'hidden'
+    return () => { scrollArea.style.overflowY = previousOverflow }
+  }, [open])
 
   useEffect(() => {
     if (!open) return
@@ -96,7 +100,6 @@ export default function DateTimePicker({ id, label, value, onChange, type = 'dat
       onChange(`${day}T${value.match(/T(\d{2}:\d{2})/)?.[1] ?? '09:00'}`)
     } else {
       onChange(day)
-      setOpen(false)
     }
   }
 

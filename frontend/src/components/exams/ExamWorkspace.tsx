@@ -1232,7 +1232,7 @@ export default function ExamWorkspace({ role }: { role: "guru" | "siswa" }) {
       <Card
         aria-label="Daftar ujian"
         description={isTeacher ? "Ujian dan hasil untuk kelas yang Anda ampu." : "Ujian dari kelas yang Anda ikuti."}
-        headerAction={isTeacher ? <Button onClick={() => router.push("/guru/ujian/baru")}>Buat ujian</Button> : undefined}
+        headerAction={isTeacher ? <Button onClick={openNewExam}>Buat ujian</Button> : undefined}
         title={isTeacher ? "Daftar ujian" : "Ujian dari kelas saya"}
       >
         <div className="mb-4 grid gap-3 sm:grid-cols-[1fr_12rem]">
@@ -1451,15 +1451,6 @@ export default function ExamWorkspace({ role }: { role: "guru" | "siswa" }) {
         title={editingExam ? "Edit ujian" : "Buat ujian"}
       >
         <form className="space-y-4" id="exam-form" onSubmit={saveExam}>
-          {!editingExam && (
-            <label
-              className="block text-sm font-medium"
-              htmlFor="exam-form-class"
-            >
-              Kelas
-              <SelectField className="mt-1" id="exam-form-class" onChange={setClassId} options={[{ value: "", label: "Pilih kelas" }, ...classes.map((kelas) => ({ value: String(kelas.id), label: kelas.nama }))]} required value={classId} />
-            </label>
-          )}
           <Input
             id="exam-title"
             label="Judul"
@@ -1480,8 +1471,10 @@ export default function ExamWorkspace({ role }: { role: "guru" | "siswa" }) {
               value={examForm.text}
             />
           </label>
-          <DateTimePicker id="exam-start" label="Waktu mulai" onChange={(waktu_mulai) => setExamForm({ ...examForm, waktu_mulai })} type="datetime-local" value={examForm.waktu_mulai} />
-          <DateTimePicker id="exam-end" label="Waktu selesai" onChange={(waktu_selesai) => setExamForm({ ...examForm, waktu_selesai })} type="datetime-local" value={examForm.waktu_selesai} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <DateTimePicker id="exam-start" label="Waktu mulai" onChange={(waktu_mulai) => setExamForm({ ...examForm, waktu_mulai })} type="datetime-local" value={examForm.waktu_mulai} />
+            <DateTimePicker id="exam-end" label="Waktu selesai" onChange={(waktu_selesai) => setExamForm({ ...examForm, waktu_selesai })} type="datetime-local" value={examForm.waktu_selesai} />
+          </div>
           <Input
             id="exam-duration"
             label="Durasi (menit, 1–600)"
