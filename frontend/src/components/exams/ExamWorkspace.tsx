@@ -1373,9 +1373,7 @@ export default function ExamWorkspace({ role }: { role: "guru" | "siswa" }) {
                         )}
                         <Button
                           aria-label={`Edit ujian ${exam.judul}`}
-                          onClick={() =>
-                            router.push(`/guru/ujian/${exam.id}/edit`)
-                          }
+                          onClick={() => openEditExam(exam)}
                           size="small"
                           variant="secondary"
                         >

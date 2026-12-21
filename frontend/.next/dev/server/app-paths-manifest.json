@@ -2,6 +2,7 @@
   "/(workspace)/admin/aktivitas/page": "app/(workspace)/admin/aktivitas/page.js",
   "/(workspace)/guru/materi/page": "app/(workspace)/guru/materi/page.js",
   "/(workspace)/guru/tugas/page": "app/(workspace)/guru/tugas/page.js",
+  "/(workspace)/guru/ujian/[id]/edit/page": "app/(workspace)/guru/ujian/[id]/edit/page.js",
   "/(workspace)/guru/ujian/[id]/soal/page": "app/(workspace)/guru/ujian/[id]/soal/page.js",
   "/(workspace)/guru/ujian/baru/page": "app/(workspace)/guru/ujian/baru/page.js",
   "/(workspace)/guru/ujian/page": "app/(workspace)/guru/ujian/page.js",
